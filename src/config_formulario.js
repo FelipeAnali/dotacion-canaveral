@@ -7,7 +7,7 @@ window.CONFIG_FORMULARIO = {
   /* Link de OneDrive "Solicitar archivos" de la carpeta Dotacion/Recibidos.
      Ahí sube cada persona el .zip que arma el formulario. (Lo crea Gestión Humana en OneDrive:
      clic derecho en Recibidos → "Solicitar archivos" → copiar vínculo.) */
-  enlaceSubida: '',
+  enlaceSubida: 'https://stcanaveral-my.sharepoint.com/:f:/p/felipe_vanegas/IgBY7dT9_3IrSKGL_QyzfpczAURfH-Xv8o_ls9wvmgkSHBA',
 
   /* Topes del cambio de talla y deterioro (los mismos del panel) */
   topesCambio: { porPrenda: 2, botas: 1 },

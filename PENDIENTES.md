@@ -25,7 +25,7 @@
 ## Formulario (link único)
 - [x] Formulario con los 4 trámites, fotos, firma en pantalla y FOR-025 lleno solo.
 - [x] Panel recibe los .zip; Catálogo → "Para el formulario".
-- [ ] Crear el enlace "Solicitar archivos" en OneDrive (Dotacion/Recibidos) y ponerlo en config_formulario.js.
+- [x] Enlace "Solicitar archivos" de OneDrive (Dotacionapp/Recibidos) puesto en config_formulario.js (10 dic).
 - [ ] Publicarlo en GitHub Pages y probarlo con 1–2 sedes en paralelo con Forms.
 
 ## Parte 2 — datos reales
