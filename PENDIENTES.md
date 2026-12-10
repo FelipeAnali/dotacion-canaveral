@@ -116,6 +116,11 @@
       La gestora debe cargar el catálogo nuevo en su carpeta (`Fuentes/catalogo.json`).
 - [ ] Con la gestora: esos 87 cargos no tienen reglas de uniforme (Compra dice "su cargo no tiene uniforme definido").
       Los que más: Aprendiz SENA (73), Administrador Junior (23), Senior (20), Máster (8), Asistente de Compras (14).
+- [x] Link: nueva opción "Actualizar mis tallas" (reemplaza la encuesta DOTACIÓN de Forms). Pregunta las tallas de su
+      uniforme (lo que solo llevan algunas secciones, como overol o saco, es opcional) y si está en embarazo (mujeres).
+      En el panel se procesa en la Bandeja y queda en Personas/<cédula>.json (historial "link de tallas"); si la persona
+      aún no está, se crea y se completa al cargar el maestro. Una encuesta de Forms más vieja no pisa estas tallas.
+- [ ] Con la gestora: decidir cuándo se deja de usar el Forms de la encuesta DOTACIÓN y avisar a las sedes del link.
 - [x] Novedades (ajustes de la gestora): faltante "formato vs. físico"; en rótulo el error va justo después de la prenda
       y dice "Color del rótulo"; en error de cargo no se pide la prenda y la foto es "Foto del formato" (acepta PDF).
 - [ ] Revisar `POSICIONES_FOR025` con un escaneo del formato nuevo (para autorizaciones que llegan en papel).

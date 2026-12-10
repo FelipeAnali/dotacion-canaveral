@@ -129,7 +129,7 @@ const SEDES = Object.entries(CAT.sedes || {}).map(([k, v]) => [k, v]).sort((a, b
 const SECCIONES = Object.entries(CAT.ccostos || {}).map(([k, v]) => [k, bonito(v)]).sort((a, b) => a[1].localeCompare(b[1], 'es'));
 
 /** Trámites que NO preguntan la sección: piden por tipo de prenda y el panel la ajusta con el maestro. */
-const PIDE_SECCION_NO = { compra: true, cambio: true };
+const PIDE_SECCION_NO = { compra: true, cambio: true, tallas: true };
 
 /** Qué falta en los datos de la persona (vacío = todo bien). */
 function faltaPersona(p, tramite) {
@@ -141,7 +141,8 @@ function faltaPersona(p, tramite) {
   if (!p.idSede) f.idSede = 'Elige la sede.';
   // Compra y Cambio no piden sección (como los Forms anteriores): el panel la saca del maestro
   if (!PIDE_SECCION_NO[tramite] && !p.idCcosto) f.idCcosto = 'Elige la sección.';
-  if (!correoValido(p.correo)) f.correo = 'Escribe un correo válido: ahí le llega la citación.';
+  // Actualizar tallas no pide correo (no hay citación que avisar)
+  if (tramite !== 'tallas' && !correoValido(p.correo)) f.correo = 'Escribe un correo válido: ahí le llega la citación.';
   if (tramite === 'sst_sga' && !p.area) f.area = 'Elige SST o SGA.';
   if (tramite === 'sst_sga' && String(p.solicita || '').trim().length < 3) f.solicita = 'Escribe tu nombre.';
   return f;
@@ -164,8 +165,8 @@ function PasoPersona({ tramite, persona, setPersona, mostrarErrores }) {
         {tramite !== 'sst_sga' && <p className="f-ayuda" style={{ marginTop: -6 }}>Si lo llena la sede, escribe los datos del colaborador (no los de la sede).</p>}
         <Campo etiqueta="Cédula" error={f.cedula}><input inputMode="numeric" value={persona.cedula || ''} onChange={(e) => poner('cedula', soloDigitos(e.target.value))} maxLength={12} /></Campo>
         <Campo etiqueta="Nombre completo" error={f.nombre}><input value={persona.nombre || ''} onChange={(e) => poner('nombre', e.target.value.toUpperCase())} autoComplete="name" /></Campo>
-        <Campo etiqueta="Correo del colaborador" ayuda="Ahí le llega el aviso de cuándo y dónde recoger." error={f.correo}>
-          <input type="email" inputMode="email" value={persona.correo || ''} onChange={(e) => poner('correo', e.target.value.trim())} autoComplete="email" /></Campo>
+        {tramite !== 'tallas' && <Campo etiqueta="Correo del colaborador" ayuda="Ahí le llega el aviso de cuándo y dónde recoger." error={f.correo}>
+          <input type="email" inputMode="email" value={persona.correo || ''} onChange={(e) => poner('correo', e.target.value.trim())} autoComplete="email" /></Campo>}
         <Campo etiqueta="Es" error={f.genero}><Opciones columnas={2} valor={persona.genero} onCambio={(v) => poner('genero', v)} opciones={[['F', 'Mujer'], ['M', 'Hombre']]} /></Campo>
         <Campo etiqueta="Cargo" error={f.idCargo}><Buscador opciones={CARGOS} valor={persona.idCargo} onCambio={(v) => poner('idCargo', v)} placeholder="Escribe parte del cargo" /></Campo>
         <Campo etiqueta="Sede" error={f.idSede}><Buscador opciones={SEDES} valor={persona.idSede} onCambio={(v) => poner('idSede', v)} placeholder="Escribe la sede" /></Campo>
@@ -511,6 +512,96 @@ const faltaAutorizacion = (aut) => (!aut.modo ? 'Elige cómo vas a mandar la aut
 
 /* ---------- 7. Novedad de un paquete (lo llena la sede) ---------- */
 
+/* ---------- 6b. Actualizar mis tallas (reemplaza la encuesta DOTACIÓN de Forms) ----------
+   El colaborador dice su talla de cada tipo de prenda de su uniforme. El panel las guarda
+   en Personas/<cédula>.json igual que las de la encuesta, y con eso arma el pedido de la ronda. */
+
+/** Los 5 tipos de talla que guarda el panel (los mismos de la encuesta de Forms). */
+const TIPOS_TALLA_PERSONA = [
+  ['superior', 'Superior', 'camisa, camibuso, blusa'],
+  ['inferior', 'Inferior', 'jean, pantalón'],
+  ['calzado', 'Calzado', 'botas, zapatos'],
+  ['overol', 'Overol', ''],
+  ['saco', 'Saco', ''],
+];
+
+/** A qué tipo de talla va una prenda (la misma regla del panel al armar la ronda). '' = talla única. */
+function tipoTallaPersona(prenda) {
+  if (prenda.tipoTalla === 'UNICA') return '';
+  if (prenda.tipoTalla === 'JEAN') return 'inferior';
+  if (prenda.tipoTalla === 'BOTAS') return 'calzado';
+  if (/OVEROL/i.test(prenda.nombreErp)) return 'overol';
+  if (/SACO/i.test(prenda.nombreErp)) return 'saco';
+  return 'superior';
+}
+
+/**
+ * Los tipos de talla que se le preguntan y sus opciones: los de su uniforme (cargo y género).
+ * Si el cargo no tiene uniforme definido, se preguntan superior, inferior y calzado con todas las tallas.
+ */
+function tallasAPreguntar(persona) {
+  const porTipo = new Map();
+  const sumar = (tipo, lista) => { if (!porTipo.has(tipo)) porTipo.set(tipo, new Set()); lista.forEach((t) => porTipo.get(tipo).add(t)); };
+  uniformeDelCargo(persona).forEach(({ prenda, tallas }) => { const tipo = tipoTallaPersona(prenda); if (tipo) sumar(tipo, tallas); });
+  const sinUniforme = !porTipo.size;
+  if (sinUniforme) {
+    (CAT.prendas || []).filter((p) => p.activa).forEach((p) => {
+      const tipo = tipoTallaPersona(p);
+      if (['superior', 'inferior', 'calzado'].includes(tipo)) sumar(tipo, tallasDe(p.cod));
+    });
+  }
+  // Obligatorios: los tipos que llevan TODAS las variantes del uniforme del cargo (cada sección o sede
+  // con reglas propias es una variante). Los que solo llevan algunas secciones (ej. overol en carnes)
+  // quedan opcionales, porque el link no pregunta la sección.
+  const variantes = new Map();
+  (idx.reglasPorCargo.get(idNorm(persona.idCargo)) || []).filter((r) => !r.genero || !persona.genero || r.genero === persona.genero).forEach((r) => {
+    const pr = idx.porCod.get(r.cod);
+    const tipo = pr && pr.activa ? tipoTallaPersona(pr) : '';
+    const clave = `${r.ambito}|${r.idAmbito || ''}`;
+    if (!variantes.has(clave)) variantes.set(clave, new Set());
+    if (tipo) variantes.get(clave).add(tipo);
+  });
+  const fijos = new Set([...porTipo.keys()].filter((k) => [...variantes.values()].every((v) => v.has(k))));
+  return { sinUniforme, tipos: TIPOS_TALLA_PERSONA.filter(([k]) => porTipo.has(k)).map(([k, titulo, ayuda]) => ({ k, titulo, ayuda, opcional: !sinUniforme && !fijos.has(k), tallas: [...porTipo.get(k)].sort(compararTallas) })) };
+}
+
+/** Qué falta en las tallas. */
+function faltaTallas(persona, t) {
+  const { tipos } = tallasAPreguntar(persona);
+  for (const { k, titulo, opcional } of tipos) if (!opcional && !(t.tallas || {})[k]) return `Elige tu talla de ${titulo.toLowerCase()}.`;
+  if (!tipos.some(({ k }) => (t.tallas || {})[k])) return 'Elige al menos una talla.';
+  if (persona.genero === 'F' && !t.embarazo) return 'Responde si estás en embarazo.';
+  return '';
+}
+
+function PasoTallas({ persona, t, setT }) {
+  const { sinUniforme, tipos } = tallasAPreguntar(persona);
+  // Tocar la talla elegida otra vez la quita (sirve para las opcionales)
+  const ponerTalla = (k, v) => setT({ ...t, tallas: { ...(t.tallas || {}), [k]: (t.tallas || {})[k] === v ? '' : v } });
+  return (
+    <>
+      <section className="f-tarjeta">
+        <h3>Tus tallas</h3>
+        <p className="f-ayuda" style={{ marginTop: -6 }}>Elige la talla que usas de cada prenda de tu uniforme. Con esto se pide tu dotación.</p>
+        {sinUniforme && <p className="f-aviso">Tu cargo todavía no tiene uniforme definido. Igual deja tus tallas: Gestión Humana las guarda.</p>}
+        {tipos.map(({ k, titulo, ayuda, tallas, opcional }) => (
+          <Campo key={k} etiqueta={opcional ? `${titulo} (solo si tu uniforme lo lleva)` : titulo} ayuda={ayuda}>
+            <div className="f-tallas">{tallas.map((x) => <button key={x} type="button" className={(t.tallas || {})[k] === x ? 'elegida' : ''} onClick={() => ponerTalla(k, x)}>{x}</button>)}</div>
+          </Campo>
+        ))}
+      </section>
+      {persona.genero === 'F' && (
+        <section className="f-tarjeta">
+          <h3>¿Estás en embarazo?</h3>
+          <p className="f-ayuda" style={{ marginTop: -6 }}>Si es así, se pide dotación de maternidad.</p>
+          <Opciones columnas={2} valor={t.embarazo} onCambio={(v) => setT({ ...t, embarazo: v })} opciones={[['SI', 'Sí'], ['NO', 'No']]} />
+        </section>
+      )}
+      <section className="f-tarjeta"><Campo etiqueta="Observación (opcional)"><textarea rows={3} maxLength={400} value={t.observacion || ''} onChange={(e) => setT({ ...t, observacion: e.target.value })} /></Campo></section>
+    </>
+  );
+}
+
 const TIPOS_NOVEDAD = [
   ['sobrante', 'Sobrante', 'Llegó una prenda de más'],
   ['faltante', 'Faltante en un paquete', 'A una persona le faltó una prenda (formato vs. físico)'],
@@ -627,6 +718,20 @@ async function armarEnvio(tramite, s) {
       adjuntos,
     };
     nombre = `NOVEDAD_${(CAT.sedes[n.sede] || 'SEDE').replace(/\W+/g, '_')}_${marca}.zip`;
+  } else if (tramite === 'tallas') {
+    // Solo el .json: no lleva fotos. Se mandan solo los tipos que se le preguntaron.
+    const p = s.persona;
+    const tipos = tallasAPreguntar(p).tipos.map((x) => x.k);
+    j = {
+      version: 1, tipo: 'tallas', enviado,
+      persona: { cedula: soloDigitos(p.cedula), nombre: p.nombre.trim(), genero: p.genero,
+        idCargo: p.idCargo, cargo: CAT.cargos[p.idCargo], idSede: p.idSede, sede: CAT.sedes[p.idSede] },
+      tallas: Object.fromEntries(tipos.filter((k) => s.tallas.tallas[k]).map((k) => [k, s.tallas.tallas[k]])),
+      requiereMaterna: p.genero === 'F' && s.tallas.embarazo === 'SI',
+      observacion: (s.tallas.observacion || '').trim(),
+      adjuntos,
+    };
+    nombre = `TALLAS_${soloDigitos(p.cedula)}_${marca}.zip`;
   } else {
     const p = s.persona;
     meter(s.fotos);
@@ -679,6 +784,20 @@ function Resumen({ tramite, s }) {
     );
   }
   const p = s.persona;
+  if (tramite === 'tallas') {
+    const tipos = tallasAPreguntar(p).tipos;
+    return (
+      <section className="f-tarjeta">
+        <h3>Revisa antes de enviar</h3>
+        <dl className="f-resumen">
+          <dt>Colaborador</dt><dd>{p.nombre} · C.C. {p.cedula}</dd>
+          <dt>Cargo y sede</dt><dd>{bonito(CAT.cargos[p.idCargo])} · {CAT.sedes[p.idSede]}</dd>
+          <dt>Tallas</dt><dd>{tipos.filter(({ k }) => s.tallas.tallas[k]).map(({ k, titulo }) => `${titulo} ${s.tallas.tallas[k]}`).join(' · ')}</dd>
+          {p.genero === 'F' && <><dt>Embarazo</dt><dd>{s.tallas.embarazo === 'SI' ? 'Sí' : 'No'}</dd></>}
+        </dl>
+      </section>
+    );
+  }
   return (
     <section className="f-tarjeta">
       <h3>Revisa antes de enviar</h3>
@@ -697,12 +816,17 @@ function Resumen({ tramite, s }) {
 
 /* ---------- 9. App principal ---------- */
 
-const NUEVO = () => ({ persona: {}, items: [], extra: {}, fotos: [], aut: {}, novedad: {} });
+const NUEVO = () => ({ persona: {}, items: [], extra: {}, fotos: [], aut: {}, novedad: {}, tallas: {} });
 
 /** Los pasos de cada trámite, en orden. Cada uno dice qué le falta para seguir. */
 function pasosDe(tramite, s) {
   if (tramite === 'novedad') return [
     { id: 'novedad', titulo: 'La novedad', falta: () => faltaNovedad(s.novedad) },
+    { id: 'enviar', titulo: 'Enviar' },
+  ];
+  if (tramite === 'tallas') return [
+    { id: 'persona', titulo: 'Tus datos', falta: () => Object.values(faltaPersona(s.persona, tramite))[0] || '' },
+    { id: 'tallas', titulo: 'Tus tallas', falta: () => faltaTallas(s.persona, s.tallas) },
     { id: 'enviar', titulo: 'Enviar' },
   ];
   const lista = [
@@ -777,6 +901,7 @@ function App() {
       {actual.id === 'fotos' && <Fotos titulo={tramite === 'cambio' ? (s.extra.subtipo === 'Deterioro' ? 'Foto de la prenda dañada' : 'Foto de la etiqueta de la talla') : 'Foto de la dotación que tiene'} obligatorio
                                        ayuda="Tómala con buena luz." lista={s.fotos} setLista={poner('fotos')} prefijo="foto" />}
       {actual.id === 'autorizacion' && <PasoAutorizacion persona={s.persona} items={s.items} aut={s.aut} setAut={poner('aut')} />}
+      {actual.id === 'tallas' && <PasoTallas persona={s.persona} t={s.tallas} setT={poner('tallas')} />}
       {actual.id === 'novedad' && <PasoNovedad nov={s.novedad} setNov={poner('novedad')} />}
       {actual.id === 'enviar' && !envio && (
         <>

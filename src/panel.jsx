@@ -66,7 +66,7 @@ const CONFIG = window.CONFIG_DOTACION;
 const LOGO = window.LOGO_CANAVERAL;
 const C = CONFIG.carpetas;
 const MS_POR_DIA = 24 * 60 * 60 * 1000;
-const VERSION_PANEL = '2026-12-10.6';
+const VERSION_PANEL = '2026-12-10.7';
 
 /* ==========================================================================
    1. UTILIDADES (las mismas del panel de Gestión Humana)
@@ -510,6 +510,9 @@ async function leerEstadosCorreos(raiz) {
        "subtipo": "...", "enviado": fecha, "persona": { cedula, nombre, cargo, sede, ccosto, correo },
        "items": [{ prenda, talla, cant, tallaActual? }], "datos": {...}, "adjuntos": [...] }
    o { "version": 1, "tipo": "novedad", "novedad": "sobrante"|"faltante"|"rotulo"|"cargo", ..., "adjuntos": [...] }
+   o { "version": 1, "tipo": "tallas", "persona": { cedula, nombre, genero, idCargo, cargo, idSede, sede },
+       "tallas": { superior, inferior, calzado, overol, saco }, "requiereMaterna", "observacion" }
+     (la opción "Actualizar mis tallas": reemplaza la encuesta DOTACIÓN de Forms)
    Los archivos que nombra "adjuntos" (fotos, PDF) los deja la app en Recibidos/Adjuntos/;
    al procesar pasan a Adjuntos/<número>/ (CT-0012, NV-0004…).
    ========================================================================== */
@@ -542,6 +545,10 @@ async function analizarRecibido(handle) {
   } else if (j.tipo === 'novedad') {
     if (!CONFIG.tiposNovedad[j.novedad]) r.errores.push(`Tipo de novedad desconocido: ${j.novedad || '(vacío)'}.`);
     if (!r.errores.length) r.tipo = 'novedad';
+  } else if (j.tipo === 'tallas') {
+    if (!j.persona || !j.persona.cedula) r.errores.push('No trae la cédula del colaborador.');
+    if (!j.tallas || !Object.keys(j.tallas).length) r.errores.push('No trae tallas.');
+    if (!r.errores.length) r.tipo = 'tallas';
   } else {
     r.errores.push('El archivo no dice si es una solicitud o una novedad.');
   }
@@ -578,7 +585,9 @@ async function procesarRecibido(raiz, item, usuario, idsExistentes, catalogo) {
   const j = item.analisis.datos;
   const ahora = new Date().toISOString();
   const recibidos = await subcarpeta(raiz, C.recibidos);
-  if (item.analisis.tipo === 'solicitud') {
+  if (item.analisis.tipo === 'tallas') {
+    await guardarTallasDelLink(raiz, j, usuario);
+  } else if (item.analisis.tipo === 'solicitud') {
     const id = siguienteId(CONFIG.procesos[j.proceso].prefijo, idsExistentes);
     const sol = {
       version: 1, id, proceso: j.proceso, subtipo: j.subtipo || CONFIG.procesos[j.proceso].nombre,
@@ -614,6 +623,38 @@ async function procesarRecibido(raiz, item, usuario, idsExistentes, catalogo) {
     idsExistentes.push(id);
   }
   await moverArchivo(item.handle, recibidos, await subcarpeta(recibidos, C.procesados));
+}
+
+/**
+ * "Actualizar mis tallas": guarda las tallas en Personas/<cédula>.json, como la encuesta.
+ * Quedan en el historial con origen "link de tallas"; como son más nuevas, una encuesta
+ * vieja de Forms que se suba después no las pisa (ver tallasAplicables).
+ * Si la persona aún no está en Personas (no se ha cargado el maestro), se crea con lo que
+ * escribió en el link; al cargar el maestro se completa (o queda retirada si no está).
+ */
+async function guardarTallasDelLink(raiz, j, usuario) {
+  const carpeta = await subcarpeta(raiz, C.personas);
+  const cedula = String(j.persona.cedula).replace(/\D/g, '');
+  const antes = await leerJson(carpeta, archivoPersona(cedula));
+  const p = antes ? JSON.parse(JSON.stringify(antes)) : {
+    version: 1, rev: 0, cedula, nombre: j.persona.nombre || '', genero: j.persona.genero || '',
+    idCargo: j.persona.idCargo || '', cargo: j.persona.cargo || '', idSede: j.persona.idSede || '', sede: j.persona.sede || '',
+    activo: true, soloDelLink: true, tallas: {}, entregas: [], historialTallas: [], bitacora: [],
+  };
+  const ahora = new Date().toISOString();
+  const cambiadas = [];
+  Object.entries(j.tallas || {}).forEach(([tipo, valor]) => {
+    if (!valor || (p.tallas || {})[tipo] === valor) return;
+    p.historialTallas = [...(p.historialTallas || []), { fecha: j.enviado || ahora, tipo, antes: (p.tallas || {})[tipo] || '—', despues: valor, origen: 'link de tallas' }];
+    p.tallas = { ...(p.tallas || {}), [tipo]: valor };
+    cambiadas.push(`${NOMBRES_TALLA[tipo] || tipo} ${valor}`);
+  });
+  p.tallasEncuesta = { fecha: String(j.enviado || ahora).slice(0, 10), id: 'link' };
+  p.requiereMaterna = !!j.requiereMaterna;
+  if (j.observacion) p.observacionTallas = j.observacion;
+  anotar(p, usuario, `${antes ? '' : 'Creada desde el link de tallas (falta cargar el maestro) · '}Tallas del link: ${cambiadas.join(', ') || 'sin cambios'}`);
+  p.bitacora = (p.bitacora || []).slice(-50);
+  await escribirJson(carpeta, archivoPersona(cedula), { ...p, rev: (p.rev || 0) + 1, modificado: ahora, modificadoPor: usuario });
 }
 
 /* ==========================================================================
@@ -1206,7 +1247,8 @@ function Bandeja({ items, cargando, procesando, onRecargar, onProcesar, onProces
           const a = item.analisis || { tipo: 'cargando', errores: [] };
           const j = a.datos || {};
           const esSol = a.tipo === 'solicitud';
-          const titulo = esSol ? nombreBonito(j.persona.nombre) : a.tipo === 'novedad' ? `${CONFIG.tiposNovedad[j.novedad]} · ${j.sede}` : item.nombre;
+          const esTallas = a.tipo === 'tallas';
+          const titulo = esSol || esTallas ? nombreBonito(j.persona.nombre) : a.tipo === 'novedad' ? `${CONFIG.tiposNovedad[j.novedad]} · ${j.sede}` : item.nombre;
           return (
             <div key={item.nombre} className="fila">
               <div className={`icono-caja ${a.tipo === 'invalido' ? 'malo' : esSol ? '' : 'info'}`}><Icono nombre={a.tipo === 'invalido' ? 'alerta' : esSol ? 'prenda' : 'alerta'} /></div>
@@ -1214,10 +1256,12 @@ function Bandeja({ items, cargando, procesando, onRecargar, onProcesar, onProces
                 <span className="fila-titulo">
                   {esSol && <span className={`chip-proc p-${j.proceso}`}>{CONFIG.procesos[j.proceso].nombre}{j.subtipo && j.subtipo !== CONFIG.procesos[j.proceso].nombre ? ` · ${j.subtipo}` : ''}</span>}
                   {a.tipo === 'novedad' && <span className="chip-proc p-novedad">Novedad</span>}
+                  {esTallas && <span className="chip-proc p-cambio">Tallas</span>}
                   {titulo}
                 </span>
                 {esSol && <span className="fila-sub"><span className="numeros">C.C. {j.persona.cedula}</span> — {j.persona.cargo} — {j.persona.sede}</span>}
                 {esSol && <span className="fila-sub">{j.items.map((x) => `${prendaCorta(x.prenda)} ${x.talla}`).join(', ')}</span>}
+                {esTallas && <span className="fila-sub"><span className="numeros">C.C. {j.persona.cedula}</span> — {Object.entries(j.tallas).map(([k, v]) => `${NOMBRES_TALLA[k] || k} ${v}`).join(', ')}{j.requiereMaterna ? ' — embarazo' : ''}</span>}
                 {a.tipo === 'novedad' && <span className="fila-sub">{prendaCorta(j.prenda && j.prenda.nombre)} {j.talla ? `talla ${j.talla}` : ''}</span>}
                 <span className="fila-pista">{item.nombre} — llegó {fechaCorta(item.fecha)}</span>
                 {a.errores.length > 0 && <div className="mensajes">{a.errores.map((m, i) => <div key={i} className="mensaje error">{m}</div>)}</div>}
@@ -2154,7 +2198,7 @@ function FichaPersona({ p, catalogo, solicitudes, novedades, onAbrirSolicitud, o
       </div>
       {p.usuarioCliente === false && <div className="alerta aviso" style={{ marginBottom: 18 }}>No tiene creado el usuario de cliente (lo necesita para compras con descuento por nómina).</div>}
 
-      <h3 className="grupo-titulo">Tallas guardadas{p.tallasEncuesta && p.tallasEncuesta.fecha ? ` · encuesta del ${fechaLarga(p.tallasEncuesta.fecha)}` : ''}</h3>
+      <h3 className="grupo-titulo">Tallas guardadas{p.tallasEncuesta && p.tallasEncuesta.fecha ? ` · ${p.tallasEncuesta.id === 'link' ? 'link de tallas' : 'encuesta'} del ${fechaLarga(p.tallasEncuesta.fecha)}` : ''}</h3>
       <div className="tarjeta" style={{ marginBottom: 18 }}>
         {Object.keys(p.tallas || {}).length ? <div className="tallas">{Object.entries(p.tallas).map(([t, v]) => <div key={t} className="talla-caja"><small>{NOMBRES_TALLA[t] || t}</small><strong>{v}</strong></div>)}</div>
           : <p className="fila-sub" style={{ margin: 0, padding: '12px 16px' }}>No ha dado sus tallas.</p>}

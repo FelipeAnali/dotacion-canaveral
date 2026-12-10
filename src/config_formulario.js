@@ -27,6 +27,7 @@ window.CONFIG_FORMULARIO = {
     compra: { visible: true, titulo: 'Comprar dotación', texto: 'Para comprar prendas adicionales. Se descuenta por nómina.', quien: 'El colaborador o su sede' },
     cambio: { visible: true, titulo: 'Cambio de talla o deterioro', texto: 'Si una prenda no te queda o ya está dañada.', quien: 'El colaborador o su sede' },
     sst_sga: { visible: true, titulo: 'Dotación SST / SGA', texto: 'Elementos de seguridad (SST) o de gestión ambiental y calidad (SGA).', quien: 'Solo personal de SST y SGA' },
+    tallas: { visible: true, titulo: 'Actualizar mis tallas', texto: 'Dinos tu talla de cada prenda de tu uniforme. Con esto se pide tu dotación.', quien: 'Todos los colaboradores' },
     novedad: { visible: true, titulo: 'Novedad de un paquete', texto: 'Sobrantes, faltantes o errores en lo que llegó del proveedor.', quien: 'Las sedes' },
   },
 };
