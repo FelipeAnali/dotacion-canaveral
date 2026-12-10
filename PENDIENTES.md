@@ -112,7 +112,11 @@
 - [x] Analista de Gestión Humana: agregadas las reglas de mujer (RCI0638 camibuso dama tipo polo blanco 0029050,
       RCI0639 jean dama clásico oscuro 0029095). La gestora debe tenerlas también en su catálogo del panel antes de exportar.
 - [ ] Con la gestora: sin reglas Mercadeo Cuatrillo, Frigorífico, Auxiliar de Aseo y Servicios Generales (hoy 3 personas activas).
-- [ ] Con la gestora: 87 cargos del maestro (248 personas activas) no están en CAT_Cargo; los que más: Aprendiz SENA (73),
-      Administrador Junior (23), Senior (20) y Máster (8), Asistente de Compras (14). Los administradores sí compran dotación.
+- [x] Los 87 cargos del maestro que faltaban ya están en el catálogo (solo id y nombre); 191 y 61 con el nombre del maestro.
+      La gestora debe cargar el catálogo nuevo en su carpeta (`Fuentes/catalogo.json`).
+- [ ] Con la gestora: esos 87 cargos no tienen reglas de uniforme (Compra dice "su cargo no tiene uniforme definido").
+      Los que más: Aprendiz SENA (73), Administrador Junior (23), Senior (20), Máster (8), Asistente de Compras (14).
+- [x] Novedades (ajustes de la gestora): faltante "formato vs. físico"; en rótulo el error va justo después de la prenda
+      y dice "Color del rótulo"; en error de cargo no se pide la prenda y la foto es "Foto del formato" (acepta PDF).
 - [ ] Revisar `POSICIONES_FOR025` con un escaneo del formato nuevo (para autorizaciones que llegan en papel).
 

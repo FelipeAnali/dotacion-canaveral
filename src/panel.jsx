@@ -66,7 +66,7 @@ const CONFIG = window.CONFIG_DOTACION;
 const LOGO = window.LOGO_CANAVERAL;
 const C = CONFIG.carpetas;
 const MS_POR_DIA = 24 * 60 * 60 * 1000;
-const VERSION_PANEL = '2026-12-10.5';
+const VERSION_PANEL = '2026-12-10.6';
 
 /* ==========================================================================
    1. UTILIDADES (las mismas del panel de Gestión Humana)
@@ -1839,7 +1839,7 @@ function Novedades({ lista, onAbrir, onRecargar, cargando, raiz, usuario, avisar
           <div key={n.id} className="cand fila-tocable nov-fila" role="button" tabIndex={0} onClick={() => onAbrir(n)}
                onKeyDown={(ev) => (ev.key === 'Enter' || ev.key === ' ') && (ev.preventDefault(), onAbrir(n))}>
             <div className="fila-texto">
-              <span className="fila-titulo"><span className="chip-proc p-novedad">{tipoNovedad(n)}</span>{prendaCorta(n.prenda.nombre) || `Código ${n.prenda.codigo}`}</span>
+              <span className="fila-titulo"><span className="chip-proc p-novedad">{tipoNovedad(n)}</span>{prendaCorta(n.prenda.nombre) || (n.prenda.codigo ? `Código ${n.prenda.codigo}` : 'Sin prenda')}</span>
               <span className="fila-sub">{n.id} — {n.sede} — {fechaLarga(n.fechas.recibida)}</span>
             </div>
             <div className="fila-texto"><span className="fila-sub">{detalleNovedad(n)}</span>
@@ -1902,7 +1902,7 @@ function FichaNovedad({ inicial, raiz, usuario, avisar, onCambio, onCerrar, cata
         <div className="detalle-cabeza">
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
             <div className="fila-texto">
-              <h2>{prendaCorta(nov.prenda.nombre) || `Código ${nov.prenda.codigo}`}</h2>
+              <h2>{prendaCorta(nov.prenda.nombre) || (nov.prenda.codigo ? `Código ${nov.prenda.codigo}` : 'Sin prenda')}</h2>
               <span className="fila-sub numeros">{nov.id} — código {nov.prenda.codigo || '—'} — llegó {fechaCorta(nov.fechas.recibida)}</span>
               <span className="fila-sub">{nov.reporta} — {nov.sede}</span>
             </div>

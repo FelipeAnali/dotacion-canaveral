@@ -513,7 +513,7 @@ const faltaAutorizacion = (aut) => (!aut.modo ? 'Elige cómo vas a mandar la aut
 
 const TIPOS_NOVEDAD = [
   ['sobrante', 'Sobrante', 'Llegó una prenda de más'],
-  ['faltante', 'Faltante en un paquete', 'A una persona le faltó una prenda'],
+  ['faltante', 'Faltante en un paquete', 'A una persona le faltó una prenda (formato vs. físico)'],
   ['rotulo', 'El rótulo no coincide', 'Llegó otra talla, otro color o con defecto'],
   ['cargo', 'Cargo o sección incorrecta', 'Llegó la dotación de otro cargo'],
 ];
@@ -523,7 +523,7 @@ function faltaNovedad(n) {
   if (!n.sede) return 'Elige la sede.';
   if (String(n.reporta || '').trim().length < 3) return 'Escribe quién reporta.';
   if (!n.tipo) return 'Elige qué pasó.';
-  if (!n.cod) return 'Elige la prenda.';
+  if (n.tipo !== 'cargo' && !n.cod) return 'Elige la prenda.';   // en error de cargo no se pide la prenda
   if (n.tipo !== 'cargo' && !n.talla) return 'Elige la talla.';
   if (n.tipo !== 'sobrante' && (soloDigitos(n.cedula).length < 5 || String(n.nombre || '').trim().length < 5)) return 'Escribe la cédula y el nombre del colaborador.';
   if (n.tipo === 'rotulo' && !n.error) return 'Elige el tipo de error.';
@@ -531,6 +531,7 @@ function faltaNovedad(n) {
   if (n.tipo === 'rotulo' && n.error === 'Error de color' && (!n.colorLlego || !n.colorReq)) return 'Escribe el color que llegó y el que se pedía.';
   if (n.tipo === 'cargo' && (!n.cargoActual || !n.cargoVino)) return 'Escribe el cargo actual y el que vino en la dotación.';
   if (n.tipo === 'faltante' && !(n.fotos || []).length) return 'Sube la foto del formato de entrega firmado, con la prenda faltante marcada.';
+  if (n.tipo === 'cargo' && !(n.fotos || []).length) return 'Sube la foto del formato.';
   if (n.tipo !== 'faltante' && !(n.fotos || []).length) return 'Sube al menos una foto.';
   return '';
 }
@@ -540,7 +541,7 @@ function PasoNovedad({ nov, setNov }) {
   const prenda = nov.cod && idx.porCod.get(nov.cod);
   const tallas = prenda ? tallasDe(prenda.cod) : [];
   const colores = prenda ? [...new Set((idx.tallasPorCod.get(prenda.cod) || []).map((t) => t.color))] : [];
-  const fotoTitulo = { sobrante: 'Foto del sobrante', faltante: 'Foto del formato de entrega firmado', rotulo: 'Fotos del rótulo y de la prenda', cargo: 'Foto del rótulo' }[nov.tipo];
+  const fotoTitulo = { sobrante: 'Foto del sobrante', faltante: 'Foto del formato de entrega firmado', rotulo: 'Fotos del rótulo y de la prenda', cargo: 'Foto del formato' }[nov.tipo];
   return (
     <>
       <section className="f-tarjeta">
@@ -552,25 +553,20 @@ function PasoNovedad({ nov, setNov }) {
         <h3>¿Qué pasó?</h3>
         <Opciones valor={nov.tipo} onCambio={(v) => poner('tipo', v)} opciones={TIPOS_NOVEDAD} />
       </section>
-      {nov.tipo && (
+      {/* La prenda no aplica en error de cargo (pedido de la gestora) */}
+      {nov.tipo && nov.tipo !== 'cargo' && (
         <section className="f-tarjeta">
           <h3>La prenda</h3>
           <Campo etiqueta="Prenda (código o nombre)"><Buscador opciones={PRENDAS_ACTIVAS} valor={nov.cod} onCambio={(v) => setNov({ ...nov, cod: v, talla: '', color: '' })} placeholder="Ej. 29045 o camibuso" /></Campo>
-          {prenda && colores.length > 1 && <Campo etiqueta="Color"><div className="f-tallas">{colores.map((c) => <button key={c} type="button" className={nov.color === c ? 'elegida' : ''} onClick={() => poner('color', c)}>{nombreColor(c)}</button>)}</div></Campo>}
-          {prenda && nov.tipo !== 'cargo' && <Campo etiqueta={nov.tipo === 'rotulo' ? 'Talla del rótulo' : 'Talla'}><div className="f-tallas">{tallas.map((t) => <button key={t} type="button" className={nov.talla === t ? 'elegida' : ''} onClick={() => poner('talla', t)}>{t}</button>)}</div></Campo>}
+          {prenda && colores.length > 1 && <Campo etiqueta={nov.tipo === 'rotulo' ? 'Color del rótulo' : 'Color'}><div className="f-tallas">{colores.map((c) => <button key={c} type="button" className={nov.color === c ? 'elegida' : ''} onClick={() => poner('color', c)}>{nombreColor(c)}</button>)}</div></Campo>}
+          {prenda && <Campo etiqueta={nov.tipo === 'rotulo' ? 'Talla del rótulo' : 'Talla'}><div className="f-tallas">{tallas.map((t) => <button key={t} type="button" className={nov.talla === t ? 'elegida' : ''} onClick={() => poner('talla', t)}>{t}</button>)}</div></Campo>}
           {nov.tipo === 'sobrante' && <Campo etiqueta="Cantidad"><div className="f-cantidad"><button type="button" disabled={(nov.cantidad || 1) <= 1} onClick={() => poner('cantidad', (nov.cantidad || 1) - 1)}>−</button><strong>{nov.cantidad || 1}</strong><button type="button" onClick={() => poner('cantidad', (nov.cantidad || 1) + 1)}>+</button></div></Campo>}
         </section>
       )}
-      {nov.tipo && nov.tipo !== 'sobrante' && (
-        <section className="f-tarjeta">
-          <h3>El colaborador</h3>
-          <Campo etiqueta="Cédula"><input inputMode="numeric" value={nov.cedula || ''} onChange={(e) => poner('cedula', soloDigitos(e.target.value))} maxLength={12} /></Campo>
-          <Campo etiqueta="Nombre completo"><input value={nov.nombre || ''} onChange={(e) => poner('nombre', e.target.value.toUpperCase())} /></Campo>
-        </section>
-      )}
+      {/* En rótulo, el error va justo después de la prenda: qué no coincide en el rótulo */}
       {nov.tipo === 'rotulo' && (
         <section className="f-tarjeta">
-          <h3>El error</h3>
+          <h3>¿Qué no coincide en el rótulo?</h3>
           <Opciones columnas={3} valor={nov.error} onCambio={(v) => poner('error', v)} opciones={[['Error de talla', 'Talla'], ['Error de color', 'Color'], ['Calidad', 'Calidad']]} />
           {nov.error === 'Error de talla' && <div className="f-dos">
             <Campo etiqueta="Talla que llegó"><select value={nov.tallaLlego || ''} onChange={(e) => poner('tallaLlego', e.target.value)}><option value="">—</option>{tallas.map((t) => <option key={t}>{t}</option>)}</select></Campo>
@@ -582,6 +578,13 @@ function PasoNovedad({ nov, setNov }) {
           </div>}
         </section>
       )}
+      {nov.tipo && nov.tipo !== 'sobrante' && (
+        <section className="f-tarjeta">
+          <h3>El colaborador</h3>
+          <Campo etiqueta="Cédula"><input inputMode="numeric" value={nov.cedula || ''} onChange={(e) => poner('cedula', soloDigitos(e.target.value))} maxLength={12} /></Campo>
+          <Campo etiqueta="Nombre completo"><input value={nov.nombre || ''} onChange={(e) => poner('nombre', e.target.value.toUpperCase())} /></Campo>
+        </section>
+      )}
       {nov.tipo === 'cargo' && (
         <section className="f-tarjeta">
           <h3>Los cargos</h3>
@@ -589,8 +592,8 @@ function PasoNovedad({ nov, setNov }) {
           <Campo etiqueta="Cargo que vino en la dotación"><input value={nov.cargoVino || ''} onChange={(e) => poner('cargoVino', e.target.value.toUpperCase())} /></Campo>
         </section>
       )}
-      {nov.tipo && <Fotos titulo={fotoTitulo} obligatorio aceptaPdf={nov.tipo === 'faltante'} prefijo={nov.tipo === 'faltante' ? 'formato_entrega' : 'foto'}
-                          ayuda={nov.tipo === 'faltante' ? 'El formato de entrega firmado por el colaborador, con la prenda que faltó marcada o resaltada.' : 'Que se vea bien el rótulo y la prenda.'}
+      {nov.tipo && <Fotos titulo={fotoTitulo} obligatorio aceptaPdf={nov.tipo === 'faltante' || nov.tipo === 'cargo'} prefijo={nov.tipo === 'faltante' || nov.tipo === 'cargo' ? 'formato_entrega' : 'foto'}
+                          ayuda={nov.tipo === 'faltante' ? 'El formato de entrega firmado por el colaborador, con la prenda que faltó marcada o resaltada.' : nov.tipo === 'cargo' ? 'El formato de entrega donde se vea el cargo que vino en la dotación.' : 'Que se vea bien el rótulo y la prenda.'}
                           lista={nov.fotos || []} setLista={(l) => poner('fotos', l)} />}
       {nov.tipo && <section className="f-tarjeta"><Campo etiqueta="Observación (opcional)"><textarea rows={3} maxLength={400} value={nov.observacion || ''} onChange={(e) => poner('observacion', e.target.value)} /></Campo></section>}
     </>
@@ -611,7 +614,9 @@ async function armarEnvio(tramite, s) {
   const marca = enviado.slice(0, 16).replace(/[-:T]/g, '');
   let j; let nombre;
   if (tramite === 'novedad') {
-    const n = s.novedad; const p = idx.porCod.get(n.cod);
+    // En error de cargo no va prenda (si alcanzó a elegir una antes de cambiar el tipo, no se manda)
+    const n = s.novedad.tipo === 'cargo' ? { ...s.novedad, cod: '', color: '', talla: '' } : s.novedad;
+    const p = idx.porCod.get(n.cod);
     meter(n.fotos);
     j = {
       version: 1, tipo: 'novedad', novedad: n.tipo, enviado, sede: CAT.sedes[n.sede], reporta: n.reporta.trim(),
@@ -657,14 +662,16 @@ function descargar(blob, nombre) {
 
 function Resumen({ tramite, s }) {
   if (tramite === 'novedad') {
-    const n = s.novedad; const p = idx.porCod.get(n.cod);
+    // En error de cargo no va prenda (si alcanzó a elegir una antes de cambiar el tipo, no se manda)
+    const n = s.novedad.tipo === 'cargo' ? { ...s.novedad, cod: '', color: '', talla: '' } : s.novedad;
+    const p = idx.porCod.get(n.cod);
     return (
       <section className="f-tarjeta">
         <h3>Revisa antes de enviar</h3>
         <dl className="f-resumen">
           <dt>Sede</dt><dd>{CAT.sedes[n.sede]} · {n.reporta}</dd>
           <dt>Qué pasó</dt><dd>{TIPOS_NOVEDAD.find((t) => t[0] === n.tipo)[1]}{n.error ? ` · ${n.error}` : ''}</dd>
-          <dt>Prenda</dt><dd>{p ? `${p.nombre} (${p.cod})` : ''}{n.talla ? ` · talla ${n.talla}` : ''}{n.color ? ` · ${nombreColor(n.color)}` : ''}</dd>
+          {n.tipo === 'cargo' ? <><dt>Cargos</dt><dd>Actual: {n.cargoActual} · Vino: {n.cargoVino}</dd></> : <><dt>Prenda</dt><dd>{p ? `${p.nombre} (${p.cod})` : ''}{n.talla ? ` · talla ${n.talla}` : ''}{n.color ? ` · ${nombreColor(n.color)}` : ''}</dd></>}
           {n.tipo !== 'sobrante' && <><dt>Colaborador</dt><dd>{n.nombre} · C.C. {n.cedula}</dd></>}
           <dt>Adjuntos</dt><dd>{(n.fotos || []).length}</dd>
         </dl>
