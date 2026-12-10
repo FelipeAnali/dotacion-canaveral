@@ -58,6 +58,9 @@
   .f-resultados button:last-child { border-bottom: 0; }
   .f-busca-prenda { margin-bottom: 10px; }
   .f-prendas { display: grid; gap: 10px; }
+  /* Compra y Cambio: título de cada tipo de prenda (Superior, Inferior, Calzado, Accesorios) */
+  .f-tipo { margin: 8px 0 -2px; font-size: 15px; }
+  .f-tipo small { color: var(--texto-2); font-weight: 400; }
   .f-prenda { border: 1.5px solid var(--linea); border-radius: 14px; overflow: hidden; }
   .f-prenda.elegida { border-color: var(--tinte); }
   .f-prenda-cabeza { width: 100%; display: flex; align-items: center; gap: 12px; border: 0; background: none; padding: 10px; text-align: left; cursor: pointer; }

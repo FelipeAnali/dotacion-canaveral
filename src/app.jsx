@@ -128,6 +128,9 @@ const CARGOS = Object.entries(CAT.cargos || {}).map(([k, v]) => [k, bonito(v)]).
 const SEDES = Object.entries(CAT.sedes || {}).map(([k, v]) => [k, v]).sort((a, b) => a[1].localeCompare(b[1], 'es'));
 const SECCIONES = Object.entries(CAT.ccostos || {}).map(([k, v]) => [k, bonito(v)]).sort((a, b) => a[1].localeCompare(b[1], 'es'));
 
+/** Trámites que NO preguntan la sección: piden por tipo de prenda y el panel la ajusta con el maestro. */
+const PIDE_SECCION_NO = { compra: true, cambio: true };
+
 /** Qué falta en los datos de la persona (vacío = todo bien). */
 function faltaPersona(p, tramite) {
   const f = {};
@@ -136,7 +139,8 @@ function faltaPersona(p, tramite) {
   if (!p.genero) f.genero = 'Elige una opción.';
   if (!p.idCargo) f.idCargo = 'Elige el cargo.';
   if (!p.idSede) f.idSede = 'Elige la sede.';
-  if (!p.idCcosto) f.idCcosto = 'Elige la sección.';
+  // Compra y Cambio no piden sección (como los Forms anteriores): el panel la saca del maestro
+  if (!PIDE_SECCION_NO[tramite] && !p.idCcosto) f.idCcosto = 'Elige la sección.';
   if (!correoValido(p.correo)) f.correo = 'Escribe un correo válido: ahí le llega la citación.';
   if (tramite === 'sst_sga' && !p.area) f.area = 'Elige SST o SGA.';
   if (tramite === 'sst_sga' && String(p.solicita || '').trim().length < 3) f.solicita = 'Escribe tu nombre.';
@@ -165,7 +169,7 @@ function PasoPersona({ tramite, persona, setPersona, mostrarErrores }) {
         <Campo etiqueta="Es" error={f.genero}><Opciones columnas={2} valor={persona.genero} onCambio={(v) => poner('genero', v)} opciones={[['F', 'Mujer'], ['M', 'Hombre']]} /></Campo>
         <Campo etiqueta="Cargo" error={f.idCargo}><Buscador opciones={CARGOS} valor={persona.idCargo} onCambio={(v) => poner('idCargo', v)} placeholder="Escribe parte del cargo" /></Campo>
         <Campo etiqueta="Sede" error={f.idSede}><Buscador opciones={SEDES} valor={persona.idSede} onCambio={(v) => poner('idSede', v)} placeholder="Escribe la sede" /></Campo>
-        <Campo etiqueta="Sección" ayuda="Donde trabaja: cajas, carnes, panadería, bodega…" error={f.idCcosto}><Buscador opciones={SECCIONES} valor={persona.idCcosto} onCambio={(v) => poner('idCcosto', v)} placeholder="Escribe la sección" /></Campo>
+        {!PIDE_SECCION_NO[tramite] && <Campo etiqueta="Sección" ayuda="Donde trabaja: cajas, carnes, panadería, bodega…" error={f.idCcosto}><Buscador opciones={SECCIONES} valor={persona.idCcosto} onCambio={(v) => poner('idCcosto', v)} placeholder="Escribe la sección" /></Campo>}
       </section>
     </>
   );
@@ -178,11 +182,43 @@ function PasoPersona({ tramite, persona, setPersona, mostrarErrores }) {
  * SST/SGA puede pedir cualquier prenda activa (buscador). Si el cargo no tiene reglas, también.
  */
 function prendasPara(tramite, persona) {
+  // COMPRA y CAMBIO: solo lo del uniforme del cargo, sin sección (ver uniformeDelCargo).
+  // Compra nunca abre el buscador de todas las prendas; Cambio solo si el cargo no tiene reglas.
+  if (PIDE_SECCION_NO[tramite]) {
+    const leToca = uniformeDelCargo(persona);
+    return { leToca, todas: tramite === 'cambio' && !leToca.length, porTipo: true };
+  }
   const leToca = prendasDelColaborador(CAT, persona);
-  // COMPRA: solo se compra lo del uniforme del cargo. Nunca se abre el buscador de todas
-  // las prendas (así nadie pide algo que después Gestión Humana tendría que rechazar).
-  if (tramite === 'compra') return { leToca, todas: false };
-  return { leToca, todas: tramite === 'sst_sga' || !leToca.length };
+  return { leToca, todas: tramite === 'sst_sga' || !leToca.length, porTipo: false };
+}
+
+/** Los tipos de prenda, en el orden en que se muestran (los mismos de los Forms anteriores). */
+const TIPOS_PRENDA = [
+  ['CAMISA', 'Superior', 'camisa, camibuso, blusa, overol…'],
+  ['JEAN', 'Inferior', 'jean, pantalón'],
+  ['BOTAS', 'Calzado', 'botas, zapatos'],
+  ['UNICA', 'Accesorios', 'talla única'],
+];
+
+/**
+ * Uniforme del cargo SIN saber la sección: todas las prendas que el cargo usa en cualquier
+ * sede o sección (para su género), una por nombre simple ("Camibuso", "Overol"...).
+ * Si el cargo tiene reglas de su sede o generales, se usan esas primero (son las más exactas).
+ * El panel, con el maestro, cambia cada prenda por la exacta de su uniforme (misma talla).
+ * Devuelve [{ prenda, regla, tallas }] (tallas = todas las de ese nombre en el cargo).
+ */
+function uniformeDelCargo(persona) {
+  const exactas = prendasDelColaborador(CAT, { ...persona, idCcosto: '' });
+  const reglas = (idx.reglasPorCargo.get(persona.idCargo) || []).filter((r) => !r.genero || !persona.genero || r.genero === persona.genero);
+  const porNombre = new Map();
+  // Primero las exactas (sede o generales), luego las de cualquier sección
+  [...exactas.map((x) => x.regla), ...reglas].forEach((r) => {
+    const p = idx.porCod.get(r.cod);
+    if (!p || !p.activa) return;
+    if (!porNombre.has(p.nombre)) porNombre.set(p.nombre, { prenda: p, regla: r, tallas: new Set() });
+    tallasDe(r.cod, r.color).forEach((t) => porNombre.get(p.nombre).tallas.add(t));
+  });
+  return [...porNombre.values()].map((x) => ({ ...x, tallas: [...x.tallas].sort(compararTallas) }));
 }
 
 /** Tallas de una prenda (en el color de su regla, si la tiene). */
@@ -204,15 +240,15 @@ function faltaPrendas(tramite, items, extra) {
 }
 
 function PasoPrendas({ tramite, persona, items, setItems, extra, setExtra }) {
-  const { leToca, todas } = prendasPara(tramite, persona);
+  const { leToca, todas, porTipo } = prendasPara(tramite, persona);
   const [buscar, setBuscar] = useState('');
   const elegido = (cod) => items.find((x) => x.cod === cod);
   const tope = (p) => (tramite === 'compra' ? CF.maxCompra : tramite === 'cambio' ? (esCalzado(p) ? CF.topesCambio.botas : CF.topesCambio.porPrenda) : 3);
-  function alternar(p, color) {
+  function alternar(p, color, tallasUniforme) {
     if (elegido(p.cod)) setItems(items.filter((x) => x.cod !== p.cod));
     else {
       // Las de talla única quedan con "U" de una vez (no hay talla que escoger)
-      const tallas = tallasDe(p.cod, color);
+      const tallas = tallasUniforme || tallasDe(p.cod, color);
       const unica = p.tipoTalla === 'UNICA' || (tallas.length === 1 && tallas[0] === 'U');
       setItems([...items, { cod: p.cod, prenda: p.nombreErp, nombre: p.nombre, color: color || '', talla: unica ? 'U' : '', cant: 1, tallaActual: '' }]);
     }
@@ -220,7 +256,7 @@ function PasoPrendas({ tramite, persona, items, setItems, extra, setExtra }) {
   const cambiar = (cod, k, v) => setItems(items.map((x) => (x.cod === cod ? { ...x, [k]: v } : x)));
 
   // Lista que se muestra: las que le tocan y, si aplica, el buscador de todas las activas
-  const base = leToca.map(({ prenda, regla }) => ({ prenda, color: regla.color }));
+  const base = leToca.map(({ prenda, regla, tallas }) => ({ prenda, color: regla.color, tallas }));
   const q = paraBuscar(buscar).split(/\s+/).filter(Boolean);
   const otras = todas && q.length ? CAT.prendas.filter((p) => p.activa && !base.some((b) => b.prenda.cod === p.cod) && q.every((w) => paraBuscar(`${p.nombre} ${p.nombreErp} ${p.cod}`).includes(w))).slice(0, 15).map((p) => ({ prenda: p, color: '' })) : [];
   const mostrar = [...base, ...otras, ...items.filter((it) => ![...base, ...otras].some((b) => b.prenda.cod === it.cod)).map((it) => ({ prenda: idx.porCod.get(it.cod), color: it.color }))].filter((x) => x.prenda);
@@ -244,20 +280,23 @@ function PasoPrendas({ tramite, persona, items, setItems, extra, setExtra }) {
       )}
       <section className="f-tarjeta">
         <h3>{tramite === 'compra' ? '¿Qué quiere comprar?' : tramite === 'cambio' ? '¿Qué prendas?' : '¿Qué solicita para el colaborador?'}</h3>
-        {!leToca.length && tramite === 'compra' && <p className="f-aviso">Su cargo no tiene uniforme definido en esta sede y sección. Revisa en el paso anterior que la sección sea la correcta; si lo es, escribe a Gestión Humana.</p>}
-        {!leToca.length && tramite === 'cambio' && <p className="f-aviso">Su cargo no tiene dotación definida en esta sede o sección. Búscala abajo; Gestión Humana la revisa.</p>}
-        {leToca.length > 0 && <p className="f-ayuda" style={{ marginTop: -6 }}>Estas son las prendas de su cargo. Toca las que necesita.</p>}
+        {!leToca.length && tramite === 'compra' && <p className="f-aviso">Su cargo no tiene uniforme definido. Escribe a Gestión Humana.</p>}
+        {!leToca.length && tramite === 'cambio' && <p className="f-aviso">Su cargo no tiene dotación definida. Búscala abajo; Gestión Humana la revisa.</p>}
+        {leToca.length > 0 && <p className="f-ayuda" style={{ marginTop: -6 }}>Estas son las prendas de su cargo. Toca las que necesita.{porTipo ? ' Gestión Humana confirma la prenda exacta de su uniforme.' : ''}</p>}
         {todas && <input type="search" className="f-busca-prenda" placeholder="Buscar otra prenda (ej. bota, batola, cofia)" value={buscar} onChange={(e) => setBuscar(e.target.value)} />}
         <div className="f-prendas">
-          {mostrar.map(({ prenda, color }) => {
+          {(porTipo ? TIPOS_PRENDA.map(([tipo, titulo, ejemplo]) => [titulo, ejemplo, mostrar.filter((m) => m.prenda.tipoTalla === tipo)]).filter((g) => g[2].length)
+            : [[null, null, mostrar]]).map(([titulo, ejemplo, lista]) => [
+            titulo && <h4 key={`t-${titulo}`} className="f-tipo">{titulo} <small>{ejemplo}</small></h4>,
+            ...lista.map(({ prenda, color, tallas: tallasUniforme }) => {
             const it = elegido(prenda.cod);
-            const tallas = tallasDe(prenda.cod, color);
+            const tallas = tallasUniforme || tallasDe(prenda.cod, color);
             const unica = prenda.tipoTalla === 'UNICA' || (tallas.length === 1 && tallas[0] === 'U');
             return (
               <div key={prenda.cod} className={`f-prenda ${it ? 'elegida' : ''}`}>
-                <button type="button" className="f-prenda-cabeza" onClick={() => alternar(prenda, color)} aria-pressed={!!it}>
+                <button type="button" className="f-prenda-cabeza" onClick={() => alternar(prenda, color, tallasUniforme)} aria-pressed={!!it}>
                   <FotoDePrenda prenda={prenda} />
-                  <span className="f-prenda-nombre"><strong>{prenda.nombre}</strong><small>{color ? nombreColor(color) : ''}</small></span>
+                  <span className="f-prenda-nombre"><strong>{prenda.nombre}</strong><small>{color && !tallasUniforme ? nombreColor(color) : ''}</small></span>
                   <span className="f-check" aria-hidden="true">{it ? '✓' : '+'}</span>
                 </button>
                 {it && (
@@ -283,7 +322,7 @@ function PasoPrendas({ tramite, persona, items, setItems, extra, setExtra }) {
                 )}
               </div>
             );
-          })}
+          })])}
           {!mostrar.length && todas && <p className="f-ayuda">Escribe arriba para buscar la prenda.</p>}
         </div>
       </section>

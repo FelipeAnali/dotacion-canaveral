@@ -66,7 +66,7 @@ const CONFIG = window.CONFIG_DOTACION;
 const LOGO = window.LOGO_CANAVERAL;
 const C = CONFIG.carpetas;
 const MS_POR_DIA = 24 * 60 * 60 * 1000;
-const VERSION_PANEL = '2026-12-10.3';
+const VERSION_PANEL = '2026-12-10.4';
 
 /* ==========================================================================
    1. UTILIDADES (las mismas del panel de Gestión Humana)
@@ -332,12 +332,55 @@ function tallaValida(prenda, talla, tallasValidas) {
 }
 
 /**
+ * AJUSTE AL UNIFORME (Compra y Cambio de talla/deterioro).
+ * El formulario no pregunta la sección: el colaborador elige entre las prendas que su CARGO
+ * usa en cualquier sección. Aquí, con el MAESTRO (Personas/<cédula>.json: cargo, sede,
+ * centro de costo y género) y las reglas del catálogo, cada prenda se cambia por la exacta
+ * de SU uniforme, con la misma talla y cantidad:
+ *   1. Si la prenda ya es de su uniforme, queda igual.
+ *   2. Si no, la de su uniforme con el mismo nombre simple ("Camibuso" → el camibuso de su sección).
+ *   3. Si no, la de su uniforme del mismo tipo de talla (superior / inferior / calzado).
+ *   4. Si no hay nada parecido, queda igual y se marca para que la gestora decida.
+ * Devuelve { items, cambios: [{ tipo, texto }] }: 'info' si es la misma prenda de su sección,
+ * 'aviso' si se cambió por otra prenda, 'error' si no es de su uniforme.
+ * Sin persona en el maestro o sin catálogo no cambia nada.
+ */
+function ajustarAlUniforme(items, persona, catalogo) {
+  if (!persona || !catalogo || !persona.idCargo) return { items, cambios: [] };
+  const uniforme = prendasDelColaborador(catalogo, { idCargo: persona.idCargo, idSede: persona.idSede, idCcosto: persona.idCcosto, genero: persona.genero });
+  if (!uniforme.length) return { items, cambios: [] };
+  const usados = new Set();
+  const cambios = [];
+  const nuevos = items.map((it) => {
+    const elegir = (x) => { usados.add(x.prenda.cod); return x; };
+    const libre = (x) => !usados.has(x.prenda.cod);
+    const exacta = uniforme.find((x) => x.prenda.cod === it.cod);
+    if (exacta) { usados.add(exacta.prenda.cod); return it; }
+    const tipo = (catalogo.prendas.find((p) => p.cod === it.cod) || {}).tipoTalla;
+    const otra = uniforme.find((x) => libre(x) && x.prenda.nombre === it.nombre)
+      || (tipo && tipo !== 'UNICA' ? uniforme.find((x) => libre(x) && x.prenda.tipoTalla === tipo) : null);
+    if (!otra) {
+      cambios.push({ tipo: 'error', texto: `${it.nombre || prendaCorta(it.prenda)} no es de su uniforme según el maestro (${persona.cargo || ''}${persona.ccosto ? `, ${persona.ccosto}` : ''}). Revísala antes de aprobar.` });
+      return it;
+    }
+    elegir(otra);
+    cambios.push(otra.prenda.nombre === it.nombre
+      ? { tipo: 'info', texto: `${it.nombre}: se tomó la de su uniforme, ${prendaCorta(otra.prenda.nombreErp)} (talla ${it.talla}).` }
+      : { tipo: 'aviso', texto: `Pidió ${it.nombre || prendaCorta(it.prenda)}; según el maestro su uniforme lleva ${prendaCorta(otra.prenda.nombreErp)}. Se cambió con la misma talla (${it.talla}).` });
+    return { ...it, cod: otra.prenda.cod, prenda: otra.prenda.nombreErp, nombre: otra.prenda.nombre, color: otra.regla.color || '', pidio: it.prenda };
+  });
+  return { items: nuevos, cambios };
+}
+
+/**
  * Revisiones automáticas de una solicitud: lo que hoy ella revisa a ojo.
  * Devuelve [{ tipo: 'error'|'aviso'|'info', texto }].
  */
 function revisarSolicitud(sol, persona, tallasValidas) {
   const r = [];
   if (!persona) r.push({ tipo: 'error', texto: `La cédula ${sol.persona.cedula} no está en Personas (maestro). Revisa que esté bien escrita antes de aprobar.` });
+  // Lo que se ajustó al uniforme al procesarla (ver ajustarAlUniforme)
+  (sol.ajusteUniforme || []).forEach((c) => r.push(c));
   sol.items.forEach((it) => {
     const v = tallaValida(it.prenda, it.talla, tallasValidas);
     if (v === false) r.push({ tipo: 'error', texto: `La talla ${it.talla} no existe para ${prendaCorta(it.prenda)}.` });
@@ -531,7 +574,7 @@ function siguienteId(prefijo, existentes) {
  * Procesa un archivo de Recibidos: crea la solicitud o novedad, actualiza los
  * datos básicos de la persona y mueve el archivo a Recibidos/Procesados.
  */
-async function procesarRecibido(raiz, item, usuario, idsExistentes) {
+async function procesarRecibido(raiz, item, usuario, idsExistentes, catalogo) {
   const j = item.analisis.datos;
   const ahora = new Date().toISOString();
   const recibidos = await subcarpeta(raiz, C.recibidos);
@@ -544,6 +587,13 @@ async function procesarRecibido(raiz, item, usuario, idsExistentes) {
       origen: item.handle.name,
     };
     anotar(sol, usuario, `Procesó la solicitud (archivo ${item.handle.name})`);
+    // Compra y Cambio llegan sin sección: se ajustan a la prenda exacta de su uniforme con el maestro
+    if (j.proceso === 'compra' || j.proceso === 'cambio') {
+      const maestro = await leerJson(await subcarpeta(raiz, C.personas), archivoPersona(j.persona.cedula));
+      const { items, cambios } = ajustarAlUniforme(sol.items, maestro, catalogo);
+      sol.items = items;
+      if (cambios.length) { sol.ajusteUniforme = cambios; cambios.forEach((c) => anotar(sol, usuario, c.texto)); }
+    }
     // Las fotos y PDF que mandó el colaborador pasan a Adjuntos/<número>/
     const faltan = item.analisis.zip ? await sacarDelZip(raiz, id, item.analisis.zip, sol.adjuntos) : await moverAdjuntosRecibidos(raiz, id, sol.adjuntos);
     if (faltan.length) anotar(sol, usuario, `No llegaron estos adjuntos: ${faltan.join(', ')}`);
@@ -2289,7 +2339,7 @@ function App() {
     const ids = [...solicitudes.map((s) => s.id), ...novedades.map((n) => n.id)];
     let hechos = 0;
     try {
-      for (const item of lista) { await procesarRecibido(raiz, item, usuario, ids); hechos++; }
+      for (const item of lista) { await procesarRecibido(raiz, item, usuario, ids, catalogo); hechos++; }
       avisar(`${plural(hechos, 'archivo procesado', 'archivos procesados')}. Cada uno quedó en su proceso.`);
     } catch (e) {
       console.error(e);

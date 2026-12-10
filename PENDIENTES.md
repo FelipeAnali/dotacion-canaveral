@@ -101,3 +101,14 @@
 ## Falta
 - Tipo de documento del ERP para el reintegro (Ajustes → Solicitudes).
 - Formato de deterioro (es otro, distinto al FOR-025).
+
+## Formulario publicado y pedido por tipo (10 dic) — hecho
+- [x] Formulario publicado en GitHub Pages: https://felipeanali.github.io/dotacion-canaveral/ (con segundo intento automático si GitHub falla al publicar).
+- [x] FOR-025 igual al original SC-ERP-GHU-FOR-025 Versión 01 (encabezado, pie, sello) en formulario, PDF del panel y formato para imprimir.
+- [x] Compra y Cambio de talla/deterioro ya no preguntan la sección: el colaborador elige entre las prendas que su cargo usa
+      (Superior, Inferior, Calzado, Accesorios) y el panel, al procesar, la cambia por la exacta de su uniforme con el maestro
+      (misma talla). La ficha avisa qué se ajustó y marca en rojo lo que no es de su uniforme.
+- [ ] Revisar las reglas de los cargos sin uniforme definido: Analista de Gestión Humana, Mercadeo Cuatrillo, Frigorífico,
+      Auxiliar de Aseo, Servicios Generales (y Auxiliar de Aseo y Mantenimiento solo tiene reglas en 6 sedes).
+- [ ] Revisar `POSICIONES_FOR025` con un escaneo del formato nuevo (para autorizaciones que llegan en papel).
+

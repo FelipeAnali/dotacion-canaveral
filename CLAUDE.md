@@ -50,6 +50,7 @@
 
 ### Formulario → panel
 El formulario arma un `.zip` (`solicitud.json` + fotos/PDF/`firma_for025.png`), el colaborador lo descarga y lo sube con un enlace "Solicitar archivos" de OneDrive (`CONFIG_FORMULARIO.enlaceSubida`, **pendiente de crear**) que cae en `Dotacion/Recibidos`. El panel lo procesa en Bandeja.
+- Compra y Cambio NO preguntan la sección: el formulario muestra las prendas que el cargo usa en cualquier sección (por tipo) y el panel, al procesar, las ajusta a la prenda exacta del uniforme con el maestro (`ajustarAlUniforme` en `panel.jsx`). Compra nunca deja pedir prendas fuera del cargo.
 
 ## Reglas de negocio clave (de la gestora)
 - FOR-025 solo para compra; el panel solo llena el **valor** (de la factura). Cuotas en blanco.
