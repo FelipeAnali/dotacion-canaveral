@@ -698,7 +698,8 @@ function App() {
   if (!tramite) {
     return (
       <main className="f-app">
-        <header className="f-cabeza"><img src={window.LOGO_FORMATO} alt="Supertiendas Cañaveral" /><h1>Solicitudes de dotación</h1><p>¿Qué necesitas hacer?</p></header>
+        {/* Encabezado: logo con fondo transparente (LOGO_CANAVERAL); el de LOGO_FORMATO trae fondo blanco y en modo oscuro salía como un bloque blanco */}
+        <header className="f-cabeza"><img src={window.LOGO_CANAVERAL || window.LOGO_FORMATO} alt="Supertiendas Cañaveral" /><h1>Solicitudes de dotación</h1><p>¿Qué necesitas hacer?</p></header>
         <div className="f-tramites">
           {Object.entries(CF.tramites).filter(([, t]) => t.visible).map(([id, t]) => (
             <button key={id} type="button" className="f-tramite" onClick={() => setTramite(id)}>

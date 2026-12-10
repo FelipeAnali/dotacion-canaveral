@@ -158,6 +158,8 @@ ${leer('src/estilo_formulario.css')}
 </head>
 <body>
 <div id="raiz"></div>
+<!-- Logo de Cañaveral con fondo transparente (el mismo del panel), para el encabezado del formulario -->
+${leer('src/logo.html').trim()}
 <script>${sinCierre(leer('src/config_formulario.js'))}</script>
 <script>window.CATALOGO_EMBEBIDO = ${sinCierre(JSON.stringify(catFormulario))};
 window.LOGO_FORMATO = 'data:image/png;base64,${fs.readFileSync(path.join(raiz, 'src/datos/logo_canaveral.png')).toString('base64')}';</script>
