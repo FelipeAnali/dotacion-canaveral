@@ -26,7 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.despliegue.outputs.page_url }}
+      url: ${{ steps.despliegue.outputs.page_url || steps.despliegue2.outputs.page_url }}
     steps:
       - name: Traer el código
         uses: actions/checkout@v4
@@ -36,6 +36,16 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: formulario
+      # A veces GitHub falla al publicar con "Fetching artifact metadata failed"
+      # (error pasajero suyo). Si pasa, se espera un momento y se intenta otra vez solo.
       - name: Publicar
         id: despliegue
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - name: Esperar antes del segundo intento
+        if: steps.despliegue.outcome == 'failure'
+        run: sleep 30
+      - name: Publicar (segundo intento)
+        id: despliegue2
+        if: steps.despliegue.outcome == 'failure'
         uses: actions/deploy-pages@v4
