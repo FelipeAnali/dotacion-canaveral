@@ -1,0 +1,272 @@
+  /* ==========================================================================
+     ESTILO PROPIO DEL PANEL DE DOTACIÓN (encima del estilo iPhone del panel-gh)
+     ========================================================================== */
+
+  /* Etiqueta del proceso de cada solicitud (Compra, SST/SGA, Cambio de talla) */
+  .chip-proc { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 10px; margin-right: 8px;
+    font-size: 12px; font-weight: 700; vertical-align: 2px; white-space: nowrap; }
+  .p-compra { background: var(--azul-suave); color: var(--azul); }
+  .p-sst_sga { background: var(--alerta-fondo); color: var(--alerta-texto); }
+  .p-cambio { background: var(--tinte-suave); color: var(--tinte); }
+  .p-novedad { background: var(--relleno); color: var(--texto-2); }
+
+  /* Estados de la solicitud (c-recibida, c-aprobada y c-rechazada vienen del estilo base) */
+  .c-citada { background: var(--tinte-suave); color: var(--tinte); }
+  .c-entregada { background: var(--relleno); color: var(--texto-2); }
+
+  /* Estados de la novedad */
+  .n-sin_revisar { background: var(--azul-suave); color: var(--azul); }
+  .n-aqui { background: var(--alerta-fondo); color: var(--alerta-texto); }
+  .n-proveedor { background: var(--rojo-suave); color: var(--rojo); }
+  .n-resuelta { background: var(--tinte-suave); color: var(--tinte); }
+
+  /* Filas de solicitudes y novedades: nombre | prendas | estado | días */
+  .cand.sol-fila { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.4fr) minmax(130px, auto) 70px 14px; }
+  .cand.nov-fila { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.4fr) minmax(150px, auto) 14px; }
+  @media (max-width: 1100px) {
+    .cand.sol-fila, .cand.nov-fila { grid-template-columns: minmax(0, 1fr) auto 14px; }
+  }
+
+  /* Tabla sencilla (prendas de una solicitud, pedido, tallas) */
+  .tabla { width: 100%; border-collapse: collapse; font-size: 15px; }
+  .tabla th { text-align: left; font-size: 13px; font-weight: 600; color: var(--texto-2); padding: 10px 16px 6px; }
+  .tabla td { padding: 10px 16px; border-top: 0.5px solid var(--separador); vertical-align: top; }
+  .tabla .der { text-align: right; font-variant-numeric: tabular-nums; }
+  .tabla .malo { color: var(--rojo); font-weight: 600; }
+  .tabla .bien { color: var(--tinte); font-weight: 600; }
+
+  /* Tarjetas de cifras arriba de Pedidos */
+  .cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 22px; }
+  .cifra { background: var(--celda); border-radius: var(--radio); padding: 14px 16px; }
+  .cifra strong { display: block; font-family: 'Nunito', sans-serif; font-weight: 900; font-size: 30px; line-height: 1.1; }
+  .cifra span { font-size: 13px; color: var(--texto-2); }
+  .cifra.fuerte { background: var(--tinte); color: var(--sobre-tinte); }
+  .cifra.fuerte span { color: inherit; opacity: 0.8; }
+
+  /* Tallas guardadas de una persona */
+  .tallas { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; padding: 12px 16px; }
+  .talla-caja { background: var(--relleno); border-radius: 10px; padding: 8px 10px; text-align: center; }
+  .talla-caja small { display: block; font-size: 12px; color: var(--texto-2); }
+  .talla-caja strong { font-family: 'Nunito', sans-serif; font-weight: 900; font-size: 22px; }
+
+  /* Hoja del formato SC-ERP-GHU-FOR-020 (se imprime / guarda como PDF) */
+  .hoja-formato-fondo { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, 0.45); overflow: auto; padding: 24px; }
+  .hoja-formato { max-width: 820px; margin: 0 auto; background: #FFFFFF; border-radius: 14px; padding: 16px; color: #000; }
+  .hoja-formato .barra-formato { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+  /* Formato SC-ERP-GHU-FOR-020: misma cuadrícula del Excel (A1:I31), Arial, rótulos en gris */
+  .formato-oficial { background: #FFF; color: #000; font-family: Arial, Helvetica, sans-serif; margin: 0 auto 18px; width: 100%; max-width: 190mm; }
+  .formato-oficial table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .formato-oficial td { border: 0.75pt solid #000; padding: 1pt 3pt; font-size: 9pt; vertical-align: middle; overflow: hidden; overflow-wrap: break-word; line-height: 1.15; }
+  .formato-oficial .fo-logo { text-align: center; font-size: 8.5pt; line-height: 1.2; }
+  .formato-oficial .fo-logo img { display: block; width: 62%; margin: 2pt auto 3pt; }
+  .formato-oficial .fo-titulo { text-align: center; font-weight: 700; font-size: 12.5pt; }
+  .formato-oficial .fo-seccion { background: #F2F2F2; text-align: center; font-weight: 700; font-size: 9.5pt; }
+  .formato-oficial .fo-rotulo { background: #BFBFBF; font-weight: 700; font-size: 9.5pt; }
+  .formato-oficial .fo-cabecera td { background: #BFBFBF; font-weight: 700; text-align: center; font-size: 9.5pt; }
+  .formato-oficial .fo-elemento td { text-align: center; font-size: 8pt; }
+  .formato-oficial .fo-derecha { text-align: right; }
+  .formato-oficial .fo-centro { text-align: center; }
+  .formato-oficial .fo-declaracion { text-align: center; white-space: pre-line; font-size: 9pt; padding: 4pt 8pt; }
+  /* Al imprimir solo salen los formatos (uno por hoja): se esconde el panel y la barra de botones */
+  @media print {
+    @page { size: A4 portrait; margin: 10mm; }
+    html, body { background: #FFFFFF !important; }
+    .marco, .aviso-flotante, .selector-prueba, .barra-formato { display: none !important; }
+    .hoja-formato-fondo { position: static; background: none; padding: 0; overflow: visible; }
+    .hoja-formato { max-width: none; padding: 0; border-radius: 0; }
+    .formato-oficial { margin: 0; page-break-after: always; break-after: page; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .formato-oficial:last-child { page-break-after: auto; break-after: auto; }
+  }
+
+  /* Títulos pequeños del menú lateral ("Solicitudes", "Gestión") */
+  .menu-grupo { display: block; padding: 14px 12px 4px; font-size: 12px; font-weight: 600; color: var(--texto-2); text-transform: uppercase; letter-spacing: 0.04em; }
+  /* Fila de títulos encima de la lista de un proceso */
+  .cand.cabecera-lista { min-height: 0; padding-top: 10px; padding-bottom: 6px; font-size: 12px; font-weight: 600; color: var(--texto-2); cursor: default; }
+  .cand.cabecera-lista:hover { background: none; }
+  @media (max-width: 1100px) { .cand.cabecera-lista { display: none; } }
+  .fila-pista.pista-mala { color: var(--rojo); font-weight: 600; }
+
+  /* ---------- Catálogo ---------- */
+  .cand.prenda-fila { grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr) minmax(120px, auto) 80px 14px; }
+  @media (max-width: 1100px) { .cand.prenda-fila { grid-template-columns: minmax(0, 1fr) auto 14px; } }
+  .dos-columnas { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 18px; align-items: start; }
+  @media (max-width: 900px) { .dos-columnas { grid-template-columns: 1fr; } }
+  .lista-cargos { max-height: 70vh; overflow: auto; }
+  .lista-cargos .fila { display: flex; width: 100%; border: 0; background: none; text-align: left; font: inherit; color: inherit; padding: 10px 14px; }
+  .lista-cargos .fila.elegida { background: var(--tinte-suave); }
+  .quitar-talla { border: 0; background: none; color: var(--texto-2); font-size: 15px; line-height: 1; padding: 0 0 0 6px; cursor: pointer; }
+  .quitar-talla:hover { color: var(--rojo); }
+  .regla-nueva { justify-content: flex-start; flex-wrap: wrap; gap: 8px; padding: 12px 16px; border-top: 0.5px solid var(--separador); }
+  .vista-colaborador { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+  .vc-prenda { background: var(--relleno); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .vc-prenda strong { font-family: 'Nunito', sans-serif; font-weight: 900; font-size: 18px; }
+  .casilla { cursor: pointer; align-items: flex-start; }
+  .casilla input { margin: 4px 10px 0 0; width: 18px; height: 18px; accent-color: var(--tinte); }
+
+  /* ---------- Trabajar más rápido: Hoy, lotes, siguiente ---------- */
+  .cifra-boton { border: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+  .cifra-boton:hover { outline: 2px solid var(--tinte); }
+  .mensaje-boton { width: 100%; text-align: left; border: 0; font: inherit; cursor: pointer; }
+  .dos-columnas-iguales { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 900px) { .dos-columnas-iguales { grid-template-columns: 1fr; } }
+  /* Casilla para seleccionar filas: se agrega una columna angosta al inicio */
+  .cand.sol-fila.con-casilla { grid-template-columns: 26px minmax(0, 1.6fr) minmax(0, 1.4fr) minmax(130px, auto) 70px 14px; }
+  @media (max-width: 1100px) { .cand.sol-fila.con-casilla { grid-template-columns: 26px minmax(0, 1fr) auto 14px; } }
+  .casilla-fila { width: 18px; height: 18px; accent-color: var(--tinte); cursor: pointer; margin: 0; }
+  .cand.marcada { background: var(--tinte-suave); }
+  .barra-lote { position: sticky; top: 8px; z-index: 5; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    background: var(--celda); border: 1px solid var(--tinte); border-radius: var(--radio); padding: 10px 14px; margin-bottom: 12px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08); }
+  /* Varios formatos: cada uno en su hoja al imprimir */
+  .hoja-formato .formato + .formato { margin-top: 18px; }
+  @media print { .hoja-formato .formato + .formato { margin-top: 0; } .formato { page-break-after: always; break-after: page; } .formato:last-child { page-break-after: auto; break-after: auto; } }
+
+  /* ---------- Personas ---------- */
+  .datos-persona { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px 18px; padding: 14px 16px; }
+  .dato small { display: block; font-size: 12px; color: var(--texto-2); }
+  .dato span { font-size: 15px; overflow-wrap: anywhere; }
+  .barra-progreso { position: relative; height: 26px; border-radius: 13px; background: var(--relleno); overflow: hidden; margin: 12px 0; }
+  .barra-progreso span { position: absolute; inset: 0 auto 0 0; background: var(--tinte); transition: width 0.3s; }
+  .barra-progreso em { position: relative; font-style: normal; font-size: 13px; line-height: 26px; padding-left: 12px; color: var(--texto); mix-blend-mode: difference; filter: invert(1); }
+
+
+  /* ---------- Entrega masiva ---------- */
+  .cifra.mala strong { color: var(--rojo); }
+  .tabla .fila-grupo td { background: var(--relleno); font-size: 13px; letter-spacing: 0.02em; }
+  /* Fila de persona dentro de la ronda: nombre a la izquierda, prendas a la derecha (bajan si no caben) */
+  .fila.ronda-fila { display: flex; gap: 16px; align-items: center; justify-content: space-between; }
+  .ronda-fila .fila-texto { flex: 1 1 280px; min-width: 0; }
+  .ronda-items { flex: 0 1 55%; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 12px; }
+  .ronda-items span { white-space: nowrap; }
+
+  /* ---------- Ajustes ---------- */
+  .area-texto { width: 100%; border: 0; outline: 0; background: transparent; font: inherit; font-size: 15px; line-height: 1.45; resize: vertical; padding: 4px 0; color: var(--texto); }
+  .vista-correo { padding: 16px 18px; font-size: 15px; line-height: 1.5; }
+  .vista-correo p { margin: 0 0 10px; }
+  .motivo-fila { display: flex; gap: 6px; align-items: center; }
+  .motivo-fila input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 15px; padding: 6px 0; color: var(--texto); }
+  .boton-texto.rojo { color: var(--rojo); }
+  .icono-caja.suave { background: var(--relleno); color: var(--texto-2); }
+
+  /* ---------- Acabado visual (letras, listas desplegables, contraste) ---------- */
+  /* Listas desplegables: mismas en todo el panel, sin el borde gris de Windows.
+     La flecha es un SVG con el color del texto (claro y oscuro). */
+  select {
+    -webkit-appearance: none; appearance: none; cursor: pointer;
+    min-height: 36px; padding: 6px 34px 6px 12px; border: 0; border-radius: 10px;
+    background-color: var(--relleno); color: var(--texto); font-size: 15px; line-height: 1.3;
+    background-repeat: no-repeat; background-position: right 12px center; background-size: 12px 8px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2308200F' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' opacity='.6'/%3E%3C/svg%3E");
+  }
+  select:hover { background-color: var(--celda-presionada); }
+  select:focus-visible { outline: 3px solid var(--tinte); outline-offset: 1px; }
+  select option { color: #08200F; background: #FFFFFF; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23FFFFFF' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' opacity='.7'/%3E%3C/svg%3E");
+    }
+  }
+  /* Dentro de un formulario de filas (estilo iPhone) la lista va sin fondo, como el resto de campos */
+  .formulario .fila-campo select, .fila-campo select { background-color: transparent; padding-left: 0; min-height: 28px; font-size: 17px; background-position: right 4px center; }
+  /* Cuadros de texto y fechas: el ícono del calendario visible en modo oscuro */
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1); opacity: 0.7; } }
+  input[type="number"] { font-variant-numeric: tabular-nums; }
+
+  /* Títulos y cifras con más presencia */
+  .encabezado h1 { letter-spacing: -0.4px; }
+  .grupo-titulo { font-weight: 600; letter-spacing: 0.01em; }
+  .cifra strong, .talla-caja strong, .cand-dias strong { font-variant-numeric: tabular-nums; letter-spacing: -0.5px; }
+
+  /* Tallas en "Así lo ve el colaborador": contraste suficiente en claro y oscuro */
+  .vc-prenda .chip { background: var(--celda); color: var(--texto); font-weight: 600; cursor: default; }
+  .vc-prenda .fila-pista { color: var(--texto-2); }
+  .regla-nueva select { max-width: 100%; }
+
+  /* Tarjetas con un borde muy suave en modo oscuro (separa mejor del fondo) */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .tarjeta, :root:not([data-theme="light"]) .cifra { box-shadow: inset 0 0 0 0.5px rgba(125, 209, 5, 0.14); }
+  }
+  /* Barras de desplazamiento finas (Windows las pone gruesas y grises) */
+  * { scrollbar-width: thin; scrollbar-color: var(--texto-3) transparent; }
+
+  /* Tablas: las palabras no se parten por la mitad (solo si una sola palabra no cabe) */
+  .tabla td, .tabla .fila-sub { overflow-wrap: break-word; word-break: normal; hyphens: manual; }
+  .tabla th { white-space: nowrap; }
+  /* Las cifras de arriba caben en una sola fila hasta en pantallas de portátil */
+  .cifras { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  /* Portátiles (hasta 1280 px): menú y columna de cargos un poco más angostos, más espacio al contenido */
+  @media (min-width: 901px) and (max-width: 1280px) {
+    .marco { grid-template-columns: 228px minmax(0, 1fr); }
+    .trabajo { padding-left: 28px; padding-right: 28px; }
+    .encabezado { margin-left: -28px; margin-right: -28px; padding-left: 28px; padding-right: 28px; }
+    .dos-columnas { grid-template-columns: 250px minmax(0, 1fr); }
+    .menu-item { font-size: 16px; }
+  }
+  /* Cifras: el número siempre arriba a la misma altura, aunque el texto ocupe dos o tres líneas */
+  .cifra { display: flex; flex-direction: column; justify-content: flex-start; }
+  .cifra span { line-height: 1.3; }
+
+  /* ---------- Fotos y adjuntos ---------- */
+  .adjuntos { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; padding: 12px; }
+  .adjunto { display: flex; flex-direction: column; gap: 6px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: zoom-in; }
+  .adjunto img, .adjunto .adjunto-icono { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; background: var(--relleno); }
+  .adjunto .adjunto-icono { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--tinte); }
+  .adjunto .adjunto-icono small { font-weight: 700; color: var(--texto-2); }
+  .adjunto:hover img, .adjunto:hover .adjunto-icono { outline: 2px solid var(--tinte); }
+  .adjunto-nombre { font-size: 12px; color: var(--texto-2); overflow-wrap: anywhere; }
+  .adjunto.falta { cursor: default; opacity: 0.7; }
+  .adjunto.falta .adjunto-nombre { color: var(--rojo); }
+  /* Varios campos en una fila (diálogo del plano) */
+  .campos-fila { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 12px 0 4px; }
+  .campos-fila input { width: 100%; }
+
+  /* ---------- Entrega de la ronda ---------- */
+  .campo-en-linea { display: flex; align-items: center; gap: 8px; }
+  .campo-en-linea label { font-size: 14px; color: var(--texto-2); }
+  .campo-en-linea input { border: 0; border-radius: 10px; background: var(--relleno); padding: 6px 10px; font: inherit; color: var(--texto); }
+  .sede-avance { width: 100%; text-align: left; border: 0; background: none; font: inherit; color: inherit; }
+  .sede-avance.elegida { background: var(--relleno); }
+  .barra-progreso.fina { height: 6px; margin: 6px 0 4px; border-radius: 3px; display: block; }
+  .con-casilla-flex { display: flex; gap: 12px; align-items: center; cursor: pointer; }
+  .con-casilla-flex input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--tinte); flex: none; }
+  .pasos-ronda { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .pasos-ronda .paso { font-size: 13px; padding: 5px 12px; border-radius: 999px; background: var(--relleno); color: var(--texto-2); }
+  .pasos-ronda .paso.hecho { color: var(--texto); }
+  .pasos-ronda .paso.actual { background: var(--tinte); color: #FFF; font-weight: 600; }
+
+  /* ---------- Usar de bodega, detalle por proveedor, formato de descuento, movimientos ---------- */
+  .usar-bodega { width: 70px; text-align: right; border: 0; border-radius: 8px; background: var(--relleno); padding: 4px 8px; font: inherit; color: var(--texto); }
+  .tabla .fila-detalle td { background: var(--relleno); font-size: 14px; }
+  .movimiento-form { padding: 12px 16px; display: grid; gap: 8px; }
+  .formato-descuento { font-size: 10.5pt; padding: 6mm 4mm; }
+  .formato-descuento .fd-cabeza td { border: 0.75pt solid #000; }
+  .formato-descuento .fd-logo { width: 26%; text-align: center; }
+  .formato-descuento .fd-logo img { width: 85%; }
+  .formato-descuento .fd-codigo { width: 22%; font-size: 9pt; }
+  .formato-descuento .fd-caja { border: 0.75pt solid #000; padding: 6pt 10pt; margin: 12pt 0; line-height: 1.9; }
+  .formato-descuento .fd-rotulo { display: inline-block; width: 150pt; }
+  .formato-descuento .fd-linea { display: inline-block; border-bottom: 0.75pt solid #000; min-height: 12pt; vertical-align: bottom; text-align: center; font-weight: 700; }
+  .formato-descuento .fd-texto p { text-align: justify; line-height: 1.7; margin: 0 0 10pt; }
+  .formato-descuento .fd-pie { display: flex; justify-content: space-between; font-size: 9pt; margin-top: 18pt; }
+
+  /* ---------- Fotos de prendas ---------- */
+  .foto-prenda { display: inline-flex; align-items: center; justify-content: center; flex: none; border-radius: 10px; overflow: hidden; background: var(--relleno); color: var(--texto-3); }
+  .foto-prenda img { width: 100%; height: 100%; object-fit: cover; }
+  .con-foto { display: flex !important; flex-direction: row !important; gap: 12px; align-items: center; }
+  .foto-ficha { display: flex; gap: 16px; align-items: center; padding: 14px 16px; flex-wrap: wrap; }
+  .vc-prenda .foto-prenda { margin-bottom: 6px; }
+  .movimiento-form .campo { display: flex; flex-direction: column; gap: 4px; }
+  .movimiento-form .campo label { font-size: 13px; color: var(--texto-2); }
+  .movimiento-form .campo input { min-height: 36px; border: 0; border-radius: 10px; background: var(--relleno); padding: 6px 12px; font: inherit; color: var(--texto); }
+  .movimiento-form .campos-fila { align-items: end; }
+
+  /* ---------- Facturas de compras ---------- */
+  .factura-fila { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .factura-fila select { max-width: 360px; }
+  .completar-grid { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 760px) { .completar-grid { grid-template-columns: 1fr; } }
+  .vista-pdf { background: var(--relleno); border-radius: 12px; overflow: hidden; height: 520px; }
+  .vista-pdf iframe { width: 100%; height: 100%; border: 0; background: #FFF; }
+  .flechas { display: grid; grid-template-columns: repeat(3, 56px); gap: 6px; justify-content: start; }
+  .flechas .boton { min-height: 40px; padding: 0; }
+  .mensaje.bien { background: var(--tinte-suave); color: var(--tinte); }

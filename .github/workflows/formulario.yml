@@ -1,0 +1,41 @@
+# Publica SOLO la carpeta formulario/ (index.html + catalogo_formulario.js) en GitHub Pages.
+# Corre sola cada vez que cambia algo dentro de formulario/ en la rama main,
+# o a mano desde la pestaña Actions ("Run workflow").
+# El panel NO se publica: se usa abriendo panel-dotacion.html en el computador.
+# Requisito (una sola vez): Settings → Pages → Source → "GitHub Actions".
+name: Publicar formulario
+
+on:
+  push:
+    branches: [main]
+    paths: ['formulario/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Si hay dos publicaciones seguidas, se queda con la última
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    steps:
+      - name: Traer el código
+        uses: actions/checkout@v4
+      - name: Preparar Pages
+        uses: actions/configure-pages@v5
+      - name: Empaquetar la carpeta formulario
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: formulario
+      - name: Publicar
+        id: despliegue
+        uses: actions/deploy-pages@v4

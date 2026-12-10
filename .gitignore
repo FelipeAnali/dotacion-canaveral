@@ -1,0 +1,14 @@
+# Dependencias (se instalan con npm install)
+node_modules/
+
+# Nunca subir datos reales de personas: maestro, Excels, CSV ni PDFs sueltos
+NomProConContratosGrid*
+*.xlsx
+*.xlsm
+*.xls
+*.csv
+*.pdf
+
+# Archivos del sistema
+.DS_Store
+Thumbs.db
