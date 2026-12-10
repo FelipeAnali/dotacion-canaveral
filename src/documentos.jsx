@@ -447,10 +447,10 @@ async function adjuntosDeEjemplo(raiz, id, nombres) {
 }
 
 
-/* ---------- Formato de autorización de descuento por nómina (SC-GHU-FOR-025) ---------- */
+/* ---------- Formato de autorización de descuento por nómina (SC-ERP-GHU-FOR-025) ---------- */
 
 /**
- * Copia del formato SC-GHU-FOR-025 Versión 001. SOLO se llena el valor (el de la factura);
+ * Copia del formato SC-ERP-GHU-FOR-025 Versión 01. SOLO se llena el valor (el de la factura);
  * nombre, cédula, cargo, cuotas y firma los llena el colaborador a mano.
  * Solo aplica para COMPRAS.
  */
@@ -461,13 +461,15 @@ function FormatoDescuento({ valor }) {
     <div className="formato-oficial formato-descuento">
       <table className="fd-cabeza">
         <tbody>
+          {/* Como el original: [logo | razón social] arriba y [código y versión | título] abajo */}
           <tr>
-            <td rowSpan={3} className="fd-logo"><img src={window.LOGO_FORMATO} alt="Supertiendas Cañaveral" /></td>
-            <td className="fo-titulo" style={{ fontSize: '10.5pt' }}>SUPERTIENDAS CAÑAVERAL S.A.S.</td>
-            <td className="fd-codigo"><b>Código:<br />SC-GHU-FOR-025</b></td>
+            <td className="fd-logo"><img src={window.LOGO_FORMATO} alt="Supertiendas Cañaveral" /></td>
+            <td className="fo-titulo" style={{ fontSize: '10.5pt' }}>SUPERTIENDAS CAÑAVERAL S.A.S</td>
           </tr>
-          <tr><td rowSpan={2} className="fo-titulo" style={{ fontSize: '10pt' }}>FORMATO AUTORIZACIÓN DE DESCUENTO<br />POR NÓMINA</td><td className="fd-codigo"><b>Versión: 001</b></td></tr>
-          <tr><td className="fd-codigo"><b>Página 1 de 1</b></td></tr>
+          <tr>
+            <td className="fd-codigo"><b>SC-ERP-GHU-FOR-025<br />Versión 01</b></td>
+            <td className="fo-titulo" style={{ fontSize: '10.5pt' }}>FORMATO AUTORIZACIÓN DE DESCUENTO POR NÓMINA</td>
+          </tr>
         </tbody>
       </table>
       <div className="fd-caja">
@@ -476,9 +478,9 @@ function FormatoDescuento({ valor }) {
         <div><span className="fd-rotulo">Número de cuotas</span>: {linea('20%')}</div>
       </div>
       <div className="fd-texto">
-        <p>{linea('78%')}, mayor de edad, identificado con la cédula de ciudadanía No. {linea('30%')} expedida en {linea('25%')}, obrando en propio nombre y en calidad de empleado de SUPERTIENDAS CAÑAVERAL S.A.S, identificada con el NIT No.805.028.041-4, con el cargo de {linea('35%')}, por medio de la presente autorizo expresamente a mi empleador SUPERTIENDAS CAÑAVERAL S.A.S. para que descuente el valor de</p>
+        <p>{linea('78%')}, mayor de edad, identificado con la cédula de ciudadanía No. {linea('30%')} expedida en {linea('25%')}, obrando en propio nombre y en calidad de empleado de SUPERTIENDAS CAÑAVERAL S.A.S, identificada con el NIT No.805.028.041-4, con el cargo de {linea('35%')}, por medio de la presente autorizo expresamente a mi empleador SUPERTIENDAS CAÑAVERAL S.A.S para que descuente el valor de</p>
         <p>{linea('62%')} ($ {linea('22%', plata)}), en {linea('10%')} cuotas {linea('30%')}, cada una por la suma de {linea('62%')} ($ {linea('22%')}).</p>
-        <p>Esta autorización, se hace conforme a lo estipulado en el artículo 149 y 151 del Código Sustantivo de Trabajo y, teniendo en cuenta que</p>
+        <p>Esta autorización, se hace conforme a lo estipulado en el artículo 149 y 151 del Código Sustantivo de Trabajo y teniendo en cuenta que</p>
         {[0, 1, 2, 3, 4].map((i) => <p key={i} style={{ margin: '0 0 6pt' }}>{linea('100%')}</p>)}
         <p><b>PARÁGRAFO:</b> En caso de que mi contrato de trabajo termine por cualquier causa o motivo (despido o renuncia), autorizo de manera libre y expresa a SUPERTIENDAS CAÑAVERAL S.A.S, para que descuente de mi salario, de las prestaciones sociales legales y extralegales, de las vacaciones, bonificaciones e indemnizaciones de cualquier naturaleza y/o de cualquier remuneración adicional que se llegare a incluir en mi liquidación definitiva, aquellas sumas insolutas a favor de la misma que me encuentre adeudando para el momento de la finalización del contrato de trabajo.</p>
         <p>En constancia de lo anterior y en señal de plena conformidad y aceptación, se firma en la ciudad de {linea('22%')} el día {linea('8%')} del mes {linea('16%')} del año {linea('12%')} por parte del trabajador.</p>
@@ -487,7 +489,8 @@ function FormatoDescuento({ valor }) {
         <p style={{ margin: 0 }}>Nombre Completo:</p>
         <p>C.C. No. {linea('30%')}</p>
       </div>
-      <div className="fd-pie"><span>Fecha de Creación: 22/07/2021</span><span>Fecha de Actualización: N/A</span></div>
+      {/* Pie como el original, con el sello de aprobación junto a la fecha de actualización */}
+      <div className="fd-pie"><span>Fecha de Elaboración: 22/07/2021</span><span>Fecha de Actualización: N/A{window.SELLO_FOR025 && <img className="fd-sello" src={window.SELLO_FOR025} alt="" />}</span></div>
     </div>
   );
 }

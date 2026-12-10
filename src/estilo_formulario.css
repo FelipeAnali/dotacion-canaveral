@@ -116,15 +116,14 @@
   font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.6; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
 .f25-hoja p { margin: 12px 0; text-align: justify; hyphens: auto; }
 .f25-hoja .f25-chico { font-size: 13px; line-height: 1.5; }
-.f25-cabeza { display: grid; grid-template-columns: 26% 1fr 27%; border: 1px solid #000; font-size: 10.5px; line-height: 1.25; font-weight: 700; }
-.f25-cabeza > div { display: flex; align-items: center; justify-content: center; padding: 4px; }
-.f25-logo img { width: 100%; height: auto; }
-.f25-titulo { border-left: 1px solid #000; border-right: 1px solid #000; flex-direction: column; text-align: center; padding: 0 !important; }
-.f25-titulo > div { width: 100%; padding: 5px 3px; }
-.f25-titulo > div + div { border-top: 1px solid #000; }
-.f25-codigo { flex-direction: column; align-items: stretch !important; padding: 0 !important; font-size: 9.5px; }
-.f25-codigo > div { padding: 3px 4px; }
-.f25-codigo > div + div { border-top: 1px solid #000; }
+/* Encabezado en 2 columnas x 2 filas, como el original:
+   [logo | razón social] arriba y [código y versión | título] abajo */
+.f25-cabeza { display: grid; grid-template-columns: 34% 1fr; border: 1px solid #000; font-size: 10.5px; line-height: 1.25; font-weight: 700; }
+.f25-cabeza > div { display: flex; align-items: center; justify-content: center; text-align: center; padding: 5px 4px; }
+.f25-cabeza > div:nth-child(odd) { border-right: 1px solid #000; }
+.f25-cabeza > div:nth-child(n+3) { border-top: 1px solid #000; }
+.f25-logo img { width: 90%; height: auto; }
+.f25-codigo { font-size: 9.5px; }
 .f25-datos { border: 1px solid #000; margin-top: 12px; padding: 6px 8px; font-size: 13px; }
 .f25-datos > div { display: flex; align-items: baseline; gap: 4px; flex-wrap: wrap; }
 .f25-datos span { min-width: 9.5em; }
@@ -134,4 +133,6 @@
 .f25-raya { width: 70%; height: 74px; border-bottom: 1px solid #000; display: flex; align-items: flex-end; margin: 4px 0 6px; }
 .f25-raya img { max-height: 70px; max-width: 100%; }
 .f25-falta { color: #9a9a9a; font-size: 12px; font-style: italic; padding-bottom: 4px; }
-.f25-pie { display: flex; justify-content: space-between; gap: 8px; margin-top: 18px; font-size: 10px; color: #333; }
+.f25-pie { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 18px; font-size: 10px; color: #333; }
+.f25-pie > span { display: inline-flex; align-items: center; gap: 4px; }
+.f25-sello { width: 34px; height: auto; }

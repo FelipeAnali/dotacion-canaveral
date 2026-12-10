@@ -363,21 +363,20 @@ async function generarFor025({ nombre, cedula, expedida, cargo, concepto, ciudad
   const centrado = (t, x, w, y, tam, f) => escribirT(t, x + (w - f.widthOfTextAtSize(t, tam)) / 2, y, tam, f);
   const monto = valor ? Number(valor).toLocaleString('es-CO') : '';
 
-  // Encabezado: logo | razón social y título | código, versión y página
-  const yC = 842 - 45 - 66;
-  caja(M, yC, ancho, 66); linea(M + 140, yC, M + 140, yC + 66); linea(M + ancho - 130, yC, M + ancho - 130, yC + 66);
-  linea(M + 140, yC + 36, M + ancho - 130, yC + 36);
-  linea(M + ancho - 130, yC + 44, M + ancho, yC + 44); linea(M + ancho - 130, yC + 22, M + ancho, yC + 22);
+  // Encabezado como el original (SC-ERP-GHU-FOR-025 Versión 01), 2 columnas x 2 filas:
+  //   [logo                         | SUPERTIENDAS CAÑAVERAL S.A.S                ]
+  //   [SC-ERP-GHU-FOR-025 Versión 01 | FORMATO AUTORIZACIÓN DE DESCUENTO POR NÓMINA]
+  const yC = 842 - 45 - 74; const col = 160; const fila = 30; // alto de la fila de abajo
+  caja(M, yC, ancho, 74); linea(M + col, yC, M + col, yC + 74); linea(M, yC + fila, M + ancho, yC + fila);
   try {
     const logo = await doc.embedPng(await (await fetch(window.LOGO_FORMATO)).arrayBuffer());
-    const w = 118, h = (logo.height / logo.width) * w;
-    pag.drawImage(logo, { x: M + 11, y: yC + (66 - h) / 2, width: w, height: h });
-  } catch (e) { centrado('Supertiendas Cañaveral', M, 140, yC + 30, 11, negrita); }
-  centrado('SUPERTIENDAS CAÑAVERAL S.A.S.', M + 140, ancho - 270, yC + 46, 10.5, negrita);
-  centrado('FORMATO AUTORIZACIÓN DE DESCUENTO', M + 140, ancho - 270, yC + 20, 10, negrita);
-  centrado('POR NÓMINA', M + 140, ancho - 270, yC + 8, 10, negrita);
-  escribirT('Código:', M + ancho - 126, yC + 56, 8.5, negrita); escribirT('SC-GHU-FOR-025', M + ancho - 126, yC + 47, 8.5, negrita);
-  escribirT('Versión: 001', M + ancho - 126, yC + 29, 8.5, negrita); escribirT('Página 1 de 1', M + ancho - 126, yC + 8, 8.5, negrita);
+    const h = 36, w = (logo.width / logo.height) * h;
+    pag.drawImage(logo, { x: M + (col - w) / 2, y: yC + fila + (44 - h) / 2, width: w, height: h });
+  } catch (e) { centrado('Supertiendas Cañaveral', M, col, yC + fila + 16, 11, negrita); }
+  centrado('SC-ERP-GHU-FOR-025', M, col, yC + 17, 9.5, negrita);
+  centrado('Versión 01', M, col, yC + 6, 9.5, negrita);
+  centrado('SUPERTIENDAS CAÑAVERAL S.A.S', M + col, ancho - col, yC + fila + 18, 10.5, negrita);
+  centrado('FORMATO AUTORIZACIÓN DE DESCUENTO POR NÓMINA', M + col, ancho - col, yC + 11, 10.5, negrita);
 
   // Caja de datos
   let y = yC - 22 - 64;
@@ -389,12 +388,14 @@ async function generarFor025({ nombre, cedula, expedida, cargo, concepto, ciudad
 
   /**
    * Párrafo con partes normales y partes llenas (en tinta azul y subrayadas), cortado
-   * en renglones del ancho de la hoja. partes: [texto] o [{ v: valor, min: ancho mínimo }].
+   * en renglones del ancho de la hoja. partes: [texto], [{ v: valor, min: ancho mínimo }]
+   * o [{ negrita: texto }] (texto fijo en negrita, como "PARÁGRAFO:").
    */
   const parrafo = (partes, yInicio, tam = 10, interlinea = 15.5) => {
     const piezas = [];
     partes.forEach((p) => {
       if (typeof p === 'string') p.split(/(\s+)/).filter(Boolean).forEach((w) => piezas.push({ t: w, f: normal }));
+      else if (p.negrita) p.negrita.split(/(\s+)/).filter(Boolean).forEach((w) => piezas.push({ t: w, f: negrita }));
       else piezas.push({ t: p.v || '', f: negrita, lleno: true, min: p.min || 60 });
     });
     let x = M; let yy = yInicio;
@@ -402,7 +403,7 @@ async function generarFor025({ nombre, cedula, expedida, cargo, concepto, ciudad
       const w = pz.lleno ? Math.max(pz.min, pz.f.widthOfTextAtSize(pz.t, tam) + 10) : pz.f.widthOfTextAtSize(pz.t, tam);
       if (x + w > M + ancho && !/^\s+$/.test(pz.t)) { x = M; yy -= interlinea; }
       if (x === M && /^\s+$/.test(pz.t)) continue;
-      if (pz.lleno) { linea(x, yy - 2, x + w, yy - 2, 0.5); escribirT(pz.t, x + 5, yy, tam + 0.5, negrita, tinta); } else escribirT(pz.t, x, yy, tam, normal);
+      if (pz.lleno) { linea(x, yy - 2, x + w, yy - 2, 0.5); escribirT(pz.t, x + 5, yy, tam + 0.5, negrita, tinta); } else escribirT(pz.t, x, yy, tam, pz.f);
       x += w;
     }
     return yy - interlinea;
@@ -410,13 +411,13 @@ async function generarFor025({ nombre, cedula, expedida, cargo, concepto, ciudad
   y -= 26;
   y = parrafo([{ v: nombre, min: 300 }, ', mayor de edad, identificado con la cédula de ciudadanía No. ', { v: cedula, min: 110 }, ' expedida en ', { v: expedida, min: 110 },
     ', obrando en propio nombre y en calidad de empleado de SUPERTIENDAS CAÑAVERAL S.A.S, identificada con el NIT No.805.028.041-4, con el cargo de ',
-    { v: cargo, min: 160 }, ', por medio de la presente autorizo expresamente a mi empleador SUPERTIENDAS CAÑAVERAL S.A.S. para que descuente el valor de ',
+    { v: cargo, min: 160 }, ', por medio de la presente autorizo expresamente a mi empleador SUPERTIENDAS CAÑAVERAL S.A.S para que descuente el valor de ',
     { v: '', min: 210 }, ' ($ ', { v: monto, min: 90 }, '), en ', { v: '', min: 40 }, ' cuotas ', { v: '', min: 110 }, ', cada una por la suma de ', { v: '', min: 200 }, ' ($ ', { v: '', min: 90 }, ').'], y);
   y -= 6;
-  y = parrafo(['Esta autorización, se hace conforme a lo estipulado en el artículo 149 y 151 del Código Sustantivo de Trabajo y, teniendo en cuenta que ', { v: concepto, min: ancho - 10 }], y);
+  y = parrafo(['Esta autorización, se hace conforme a lo estipulado en el artículo 149 y 151 del Código Sustantivo de Trabajo y teniendo en cuenta que ', { v: concepto, min: ancho - 10 }], y);
   for (let i = 0; i < 3; i++) { linea(M, y - 2, M + ancho, y - 2, 0.5); y -= 15.5; }
   y -= 4;
-  y = parrafo(['PARÁGRAFO: En caso de que mi contrato de trabajo termine por cualquier causa o motivo (despido o renuncia), autorizo de manera libre y expresa a SUPERTIENDAS CAÑAVERAL S.A.S, para que descuente de mi salario, de las prestaciones sociales legales y extralegales, de las vacaciones, bonificaciones e indemnizaciones de cualquier naturaleza y/o de cualquier remuneración adicional que se llegare a incluir en mi liquidación definitiva, aquellas sumas insolutas a favor de la misma que me encuentre adeudando para el momento de la finalización del contrato de trabajo.'], y, 9.5, 14);
+  y = parrafo([{ negrita: 'PARÁGRAFO:' }, ' En caso de que mi contrato de trabajo termine por cualquier causa o motivo (despido o renuncia), autorizo de manera libre y expresa a SUPERTIENDAS CAÑAVERAL S.A.S, para que descuente de mi salario, de las prestaciones sociales legales y extralegales, de las vacaciones, bonificaciones e indemnizaciones de cualquier naturaleza y/o de cualquier remuneración adicional que se llegare a incluir en mi liquidación definitiva, aquellas sumas insolutas a favor de la misma que me encuentre adeudando para el momento de la finalización del contrato de trabajo.'], y, 9.5, 14);
   const [a, m, d] = String(fecha || '').slice(0, 10).split('-');
   const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   y -= 6;
@@ -434,7 +435,14 @@ async function generarFor025({ nombre, cedula, expedida, cargo, concepto, ciudad
   escribirT(`Nombre Completo: `, M, y - 14, 10); escribirT(nombre, M + 92, y - 14, 10, negrita, tinta);
   escribirT('C.C. No. ', M, y - 30, 10); escribirT(cedula, M + 46, y - 30, 10, negrita, tinta);
   if (numero) escribirT(numero, 595 - M - negrita.widthOfTextAtSize(numero, 13), 842 - 30, 13, negrita, tinta);
-  escribirT('Fecha de Creación: 22/07/2021', M, 40, 8.5); escribirT('Fecha de Actualización: N/A', 595 - M - normal.widthOfTextAtSize('Fecha de Actualización: N/A', 8.5), 40, 8.5);
+  // Pie como el original, con el sello de aprobación a la derecha de la fecha de actualización
+  const anchoSello = 30;
+  escribirT('Fecha de Elaboración: 22/07/2021', M, 40, 8.5);
+  escribirT('Fecha de Actualización: N/A', 595 - M - anchoSello - 4 - normal.widthOfTextAtSize('Fecha de Actualización: N/A', 8.5), 40, 8.5);
+  try {
+    const sello = await doc.embedPng(await (await fetch(window.SELLO_FOR025)).arrayBuffer());
+    pag.drawImage(sello, { x: 595 - M - anchoSello, y: 40 - 10, width: anchoSello, height: (sello.height / sello.width) * anchoSello });
+  } catch (e) { /* sin sello si no está la imagen */ }
   return await doc.save();
 }
 

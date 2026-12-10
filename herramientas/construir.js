@@ -97,7 +97,9 @@ ${leer('src/logo.html').trim()}
 <script>window.CATALOGO_EJEMPLO = ${sinCierre(catalogoEjemplo)};
 window.EXISTENCIAS_EJEMPLO = ${sinCierre(existenciasEjemplo)};
 // Logo verde de Cañaveral para el formato SC-ERP-GHU-FOR-020 (src/datos/logo_canaveral.png)
-window.LOGO_FORMATO = 'data:image/png;base64,${fs.readFileSync(path.join(raiz, 'src/datos/logo_canaveral.png')).toString('base64')}';</script>
+window.LOGO_FORMATO = 'data:image/png;base64,${fs.readFileSync(path.join(raiz, 'src/datos/logo_canaveral.png')).toString('base64')}';
+// Sello "PROCESOS · APROBADO" del formato FOR-025 original (src/datos/sello_for025.png), va abajo a la derecha
+window.SELLO_FOR025 = 'data:image/png;base64,${fs.readFileSync(path.join(raiz, 'src/datos/sello_for025.png')).toString('base64')}';</script>
 
 <!-- SheetJS: lee los Excel del ERP y escribe los que salen del panel (proveedores, plano SDO) -->
 <script>${sinCierre(sheetjs)}</script>
@@ -162,7 +164,9 @@ ${leer('src/estilo_formulario.css')}
 ${leer('src/logo.html').trim()}
 <script>${sinCierre(leer('src/config_formulario.js'))}</script>
 <script>window.CATALOGO_EMBEBIDO = ${sinCierre(JSON.stringify(catFormulario))};
-window.LOGO_FORMATO = 'data:image/png;base64,${fs.readFileSync(path.join(raiz, 'src/datos/logo_canaveral.png')).toString('base64')}';</script>
+window.LOGO_FORMATO = 'data:image/png;base64,${fs.readFileSync(path.join(raiz, 'src/datos/logo_canaveral.png')).toString('base64')}';
+// Sello "PROCESOS · APROBADO" del formato FOR-025 original (src/datos/sello_for025.png), va abajo a la derecha
+window.SELLO_FOR025 = 'data:image/png;base64,${fs.readFileSync(path.join(raiz, 'src/datos/sello_for025.png')).toString('base64')}';</script>
 <!-- Catálogo actualizado (si existe al lado de este archivo, manda sobre el que viene adentro) -->
 <script src="catalogo_formulario.js" onerror="void 0"></script>
 <script>${sinCierre(leerModulo('jszip/dist/jszip.min.js'))}</script>

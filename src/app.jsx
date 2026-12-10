@@ -358,7 +358,7 @@ function Firma({ onCambio }) {
 const conceptoCompra = (items) => items.map((it) => `${it.cant} ${it.nombre}${it.talla && it.talla !== 'U' ? ` talla ${it.talla}` : ''}`).join(', ');
 
 /**
- * Copia del formato real SC-GHU-FOR-025 (mismo encabezado, mismo texto y mismos
+ * Copia del formato real SC-ERP-GHU-FOR-025 Versión 01 (mismo encabezado, mismo texto y mismos
  * espacios), llena con los datos del colaborador en azul. El texto se acomoda al
  * ancho del celular para que se lea sin hacer zoom. Lo que pone Gestión Humana
  * (valor y cuotas) queda en blanco, igual que en el papel.
@@ -378,18 +378,13 @@ function HojaFor025({ persona, cargo, items, aut }) {
   const nombre = persona.nombre.trim().toUpperCase();
   return (
     <div className="f25-hoja" aria-label="Formato de autorización de descuento por nómina">
-      {/* Encabezado: logo | razón social y título | código, versión y página */}
+      {/* Encabezado como el original: a la izquierda logo y, debajo, código y versión;
+          a la derecha razón social y, debajo, el título del formato */}
       <div className="f25-cabeza">
         <div className="f25-logo">{window.LOGO_FORMATO ? <img src={window.LOGO_FORMATO} alt="Supertiendas Cañaveral" /> : 'Cañaveral'}</div>
-        <div className="f25-titulo">
-          <div>SUPERTIENDAS CAÑAVERAL S.A.S.</div>
-          <div>FORMATO AUTORIZACIÓN DE DESCUENTO POR NÓMINA</div>
-        </div>
-        <div className="f25-codigo">
-          <div>Código:<br />SC-GHU-FOR-025</div>
-          <div>Versión: 001</div>
-          <div>Página 1 de 1</div>
-        </div>
+        <div className="f25-titulo">SUPERTIENDAS CAÑAVERAL S.A.S</div>
+        <div className="f25-codigo">SC-ERP-GHU-FOR-025<br />Versión 01</div>
+        <div className="f25-titulo">FORMATO AUTORIZACIÓN DE DESCUENTO POR NÓMINA</div>
       </div>
       {/* Caja de datos */}
       <div className="f25-datos">
@@ -401,15 +396,15 @@ function HojaFor025({ persona, cargo, items, aut }) {
         <L v={nombre} ancho={10} />, mayor de edad, identificado con la cédula de ciudadanía No. <L v={persona.cedula} ancho={6} /> expedida
         en <L v={aut.expedida && aut.expedida.trim()} ancho={6} />, obrando en propio nombre y en calidad de empleado de SUPERTIENDAS CAÑAVERAL S.A.S,
         identificada con el NIT No.805.028.041-4, con el cargo de <L v={cargo.toUpperCase()} ancho={8} />, por medio de la presente autorizo expresamente
-        a mi empleador SUPERTIENDAS CAÑAVERAL S.A.S. para que descuente el valor de <L ancho={10} /> ($ <L ancho={5} />), en <L ancho={2} /> cuotas <L ancho={6} />,
+        a mi empleador SUPERTIENDAS CAÑAVERAL S.A.S para que descuente el valor de <L ancho={10} /> ($ <L ancho={5} />), en <L ancho={2} /> cuotas <L ancho={6} />,
         cada una por la suma de <L ancho={10} /> ($ <L ancho={5} />).
       </p>
       <p>
-        Esta autorización, se hace conforme a lo estipulado en el artículo 149 y 151 del Código Sustantivo de Trabajo y, teniendo en cuenta
+        Esta autorización, se hace conforme a lo estipulado en el artículo 149 y 151 del Código Sustantivo de Trabajo y teniendo en cuenta
         que <L v={conceptoCompra(items)} ancho={12} />
       </p>
       <p className="f25-chico">
-        PARÁGRAFO: En caso de que mi contrato de trabajo termine por cualquier causa o motivo (despido o renuncia), autorizo de manera libre y expresa a
+        <b>PARÁGRAFO:</b> En caso de que mi contrato de trabajo termine por cualquier causa o motivo (despido o renuncia), autorizo de manera libre y expresa a
         SUPERTIENDAS CAÑAVERAL S.A.S, para que descuente de mi salario, de las prestaciones sociales legales y extralegales, de las vacaciones,
         bonificaciones e indemnizaciones de cualquier naturaleza y/o de cualquier remuneración adicional que se llegare a incluir en mi liquidación
         definitiva, aquellas sumas insolutas a favor de la misma que me encuentre adeudando para el momento de la finalización del contrato de trabajo.
@@ -425,7 +420,8 @@ function HojaFor025({ persona, cargo, items, aut }) {
         <div>Nombre Completo: <L v={nombre} ancho={8} /></div>
         <div>C.C. No. <L v={persona.cedula} ancho={6} /></div>
       </div>
-      <div className="f25-pie"><span>Fecha de Creación: 22/07/2021</span><span>Fecha de Actualización: N/A</span></div>
+      {/* Pie como el original, con el sello de aprobación junto a la fecha de actualización */}
+      <div className="f25-pie"><span>Fecha de Elaboración: 22/07/2021</span><span>Fecha de Actualización: N/A{window.SELLO_FOR025 && <img className="f25-sello" src={window.SELLO_FOR025} alt="" />}</span></div>
     </div>
   );
 }
@@ -433,11 +429,13 @@ function HojaFor025({ persona, cargo, items, aut }) {
 function PasoAutorizacion({ persona, items, aut, setAut }) {
   const poner = (k, v) => setAut({ ...aut, [k]: v });
   const cargo = bonito(CAT.cargos[persona.idCargo] || '');
+  // ¿Lo abrieron en computador? (el puntero principal es un mouse, no un dedo)
+  const enComputador = !!(window.matchMedia && window.matchMedia('(pointer: fine)').matches && !window.matchMedia('(any-pointer: coarse)').matches);
   return (
     <>
       <section className="f-tarjeta">
         <h3>Autorización de descuento por nómina</h3>
-        <p className="f-ayuda" style={{ marginTop: -6 }}>Para comprar dotación hay que firmar el formato SC-GHU-FOR-025. El valor lo pone Gestión Humana con la factura.</p>
+        <p className="f-ayuda" style={{ marginTop: -6 }}>Para comprar dotación hay que firmar el formato SC-ERP-GHU-FOR-025. El valor lo pone Gestión Humana con la factura.</p>
         <Opciones valor={aut.modo} onCambio={(v) => poner('modo', v)} opciones={[['app', 'Llenarlo y firmarlo aquí', 'Se llena solo con tus datos'], ['subido', 'Ya lo tengo firmado', 'Subir foto o PDF del formato']]} />
       </section>
       {aut.modo === 'app' && (
@@ -447,9 +445,12 @@ function PasoAutorizacion({ persona, items, aut, setAut }) {
             <p className="f-ayuda" style={{ marginTop: -6 }}>Es el mismo formato en papel, ya lleno con tus datos. Léelo completo antes de firmar.</p>
             <HojaFor025 persona={persona} cargo={cargo} items={items} aut={aut} />
           </section>
+          {/* Todo lo que escribe en el formato va en MAYÚSCULAS, como el resto de sus datos */}
           <section className="f-tarjeta">
-            <Campo etiqueta="Cédula expedida en (opcional)"><input value={aut.expedida || ''} maxLength={40} onChange={(e) => poner('expedida', e.target.value)} placeholder="Ej. Cali" /></Campo>
-            <Campo etiqueta="Ciudad donde firmas"><input value={aut.ciudad || ''} maxLength={40} onChange={(e) => poner('ciudad', e.target.value)} placeholder="Ej. Cali" /></Campo>
+            <Campo etiqueta="Cédula expedida en (opcional)"><input value={aut.expedida || ''} maxLength={40} onChange={(e) => poner('expedida', e.target.value.toUpperCase())} placeholder="Ej. CALI" /></Campo>
+            <Campo etiqueta="Ciudad donde firmas"><input value={aut.ciudad || ''} maxLength={40} onChange={(e) => poner('ciudad', e.target.value.toUpperCase())} placeholder="Ej. CALI" /></Campo>
+            {/* En computador (mouse, sin pantalla táctil) la firma queda fea: se recomienda el celular */}
+            {enComputador && <p className="f-aviso">Desde el computador es difícil firmar con el mouse. Mejor abre este mismo link en tu celular y firma con el dedo, o elige arriba “Ya lo tengo firmado”.</p>}
             <Campo etiqueta="Tu firma" ayuda="Al firmar aceptas la autorización de descuento de arriba."><Firma onCambio={(b) => poner('firma', b)} /></Campo>
           </section>
         </>

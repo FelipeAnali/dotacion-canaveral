@@ -66,7 +66,7 @@ const CONFIG = window.CONFIG_DOTACION;
 const LOGO = window.LOGO_CANAVERAL;
 const C = CONFIG.carpetas;
 const MS_POR_DIA = 24 * 60 * 60 * 1000;
-const VERSION_PANEL = '2026-12-10.2';
+const VERSION_PANEL = '2026-12-10.3';
 
 /* ==========================================================================
    1. UTILIDADES (las mismas del panel de Gestión Humana)

@@ -240,14 +240,15 @@
   .movimiento-form { padding: 12px 16px; display: grid; gap: 8px; }
   .formato-descuento { font-size: 10.5pt; padding: 6mm 4mm; }
   .formato-descuento .fd-cabeza td { border: 0.75pt solid #000; }
-  .formato-descuento .fd-logo { width: 26%; text-align: center; }
+  .formato-descuento .fd-logo { width: 30%; text-align: center; }
   .formato-descuento .fd-logo img { width: 85%; }
-  .formato-descuento .fd-codigo { width: 22%; font-size: 9pt; }
+  .formato-descuento .fd-codigo { width: 30%; font-size: 9.5pt; text-align: center; }
   .formato-descuento .fd-caja { border: 0.75pt solid #000; padding: 6pt 10pt; margin: 12pt 0; line-height: 1.9; }
   .formato-descuento .fd-rotulo { display: inline-block; width: 150pt; }
   .formato-descuento .fd-linea { display: inline-block; border-bottom: 0.75pt solid #000; min-height: 12pt; vertical-align: bottom; text-align: center; font-weight: 700; }
   .formato-descuento .fd-texto p { text-align: justify; line-height: 1.7; margin: 0 0 10pt; }
-  .formato-descuento .fd-pie { display: flex; justify-content: space-between; font-size: 9pt; margin-top: 18pt; }
+  .formato-descuento .fd-pie { display: flex; justify-content: space-between; align-items: center; font-size: 9pt; margin-top: 18pt; }
+  .formato-descuento .fd-sello { width: 24pt; height: auto; vertical-align: middle; margin-left: 4pt; }
 
   /* ---------- Fotos de prendas ---------- */
   .foto-prenda { display: inline-flex; align-items: center; justify-content: center; flex: none; border-radius: 10px; overflow: hidden; background: var(--relleno); color: var(--texto-3); }
