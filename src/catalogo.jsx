@@ -593,10 +593,10 @@ function ReglasPorCargo({ catalogo, guardar, guardando, avisar }) {
   const [cargo, setCargo] = useState(null);
   const [nueva, setNueva] = useState({ ambito: 'GLOBAL', idAmbito: '', genero: '', cod: '', color: '' });
   const [vista, setVista] = useState({ genero: 'F', idSede: '', idCcosto: '' });
-  const cargos = Object.entries(catalogo.cargos || {}).map(([id, nombre]) => ({ id, nombre, n: (idx.reglasPorCargo.get(id) || []).length }));
+  const cargos = Object.entries(catalogo.cargos || {}).map(([id, nombre]) => ({ id, nombre, n: (idx.reglasPorCargo.get(idNorm(id)) || []).length }));
   const q = paraBuscar(busqueda.trim());
   const lista = cargos.filter((c) => !q || paraBuscar(`${c.id} ${c.nombre}`).includes(q)).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
-  const reglas = cargo ? (idx.reglasPorCargo.get(cargo) || []) : [];
+  const reglas = cargo ? (idx.reglasPorCargo.get(idNorm(cargo)) || []) : [];
   const activas = catalogo.prendas.filter((p) => p.activa).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es') || a.nombreErp.localeCompare(b.nombreErp));
   const coloresDe = (cod) => [...new Set((idx.tallasPorCod.get(cod) || []).map((t) => t.color))];
   // Para la vista previa: sedes y centros de costo que aparecen en las reglas de este cargo
@@ -606,7 +606,7 @@ function ReglasPorCargo({ catalogo, guardar, guardando, avisar }) {
   // Al elegir un cargo sin reglas globales, la vista previa arranca en su primer centro de costo o sede
   useEffect(() => {
     if (!cargo) return;
-    const rs = idx.reglasPorCargo.get(cargo) || [];
+    const rs = idx.reglasPorCargo.get(idNorm(cargo)) || [];
     const tieneGlobal = rs.some((r) => r.ambito === 'GLOBAL');
     const cc = rs.find((r) => r.ambito === 'CENTRO COSTO'); const se = rs.find((r) => r.ambito === 'SEDE');
     setVista((v) => ({ ...v, idCcosto: !tieneGlobal && cc ? cc.idAmbito : '', idSede: !tieneGlobal && !cc && se ? se.idAmbito : '' }));

@@ -209,7 +209,7 @@ const TIPOS_PRENDA = [
  */
 function uniformeDelCargo(persona) {
   const exactas = prendasDelColaborador(CAT, { ...persona, idCcosto: '' });
-  const reglas = (idx.reglasPorCargo.get(persona.idCargo) || []).filter((r) => !r.genero || !persona.genero || r.genero === persona.genero);
+  const reglas = (idx.reglasPorCargo.get(idNorm(persona.idCargo)) || []).filter((r) => !r.genero || !persona.genero || r.genero === persona.genero);
   const porNombre = new Map();
   // Primero las exactas (sede o generales), luego las de cualquier sección
   [...exactas.map((x) => x.regla), ...reglas].forEach((r) => {

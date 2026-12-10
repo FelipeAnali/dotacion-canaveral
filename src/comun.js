@@ -12,6 +12,12 @@ function codigoItem(c) {
 
 const txt = (v) => (v == null ? '' : String(v).trim());
 
+/**
+ * Código de cargo, sede o centro de costo para COMPARAR: sin ceros a la izquierda.
+ * En los Excel el mismo cargo aparece como "010", "10" o 10 (número); así todos quedan "10".
+ */
+const idNorm = (v) => { const s = txt(v); return /^\d+$/.test(s) ? String(Number(s)) : s; };
+
 /** Índices para buscar rápido: prenda por código, tallas por código, reglas por código y por cargo. */
 function indexarCatalogo(cat) {
   const porCod = new Map((cat.prendas || []).map((p) => [p.cod, p]));
@@ -20,7 +26,8 @@ function indexarCatalogo(cat) {
   const reglasPorCod = new Map(); const reglasPorCargo = new Map();
   (cat.reglas || []).forEach((r) => {
     if (!reglasPorCod.has(r.cod)) reglasPorCod.set(r.cod, []); reglasPorCod.get(r.cod).push(r);
-    if (!reglasPorCargo.has(r.idCargo)) reglasPorCargo.set(r.idCargo, []); reglasPorCargo.get(r.idCargo).push(r);
+    const c = idNorm(r.idCargo); // "010" y "10" son el mismo cargo
+    if (!reglasPorCargo.has(c)) reglasPorCargo.set(c, []); reglasPorCargo.get(c).push(r);
   });
   return { porCod, tallasPorCod, reglasPorCod, reglasPorCargo };
 }
@@ -42,9 +49,10 @@ function compararTallas(a, b) {
  */
 function prendasDelColaborador(cat, { idCargo, idSede, idCcosto, genero }) {
   const idx = indexarCatalogo(cat);
-  const delCargo = (idx.reglasPorCargo.get(idCargo) || []).filter((r) => !r.genero || !genero || r.genero === genero);
-  const deSede = delCargo.filter((r) => r.ambito === 'SEDE' && r.idAmbito === idSede);
-  const deCc = delCargo.filter((r) => r.ambito === 'CENTRO COSTO' && r.idAmbito === idCcosto);
+  // Los códigos se comparan sin ceros a la izquierda (idNorm): "010" = "10"
+  const delCargo = (idx.reglasPorCargo.get(idNorm(idCargo)) || []).filter((r) => !r.genero || !genero || r.genero === genero);
+  const deSede = idSede ? delCargo.filter((r) => r.ambito === 'SEDE' && idNorm(r.idAmbito) === idNorm(idSede)) : [];
+  const deCc = idCcosto ? delCargo.filter((r) => r.ambito === 'CENTRO COSTO' && idNorm(r.idAmbito) === idNorm(idCcosto)) : [];
   const reglas = deSede.length ? deSede : deCc.length ? deCc : delCargo.filter((r) => r.ambito === 'GLOBAL');
   return reglas
     .map((r) => ({ regla: r, prenda: idx.porCod.get(r.cod), tallas: (idx.tallasPorCod.get(r.cod) || []).filter((t) => !r.color || t.color === r.color).map((t) => t.talla).sort(compararTallas) }))
