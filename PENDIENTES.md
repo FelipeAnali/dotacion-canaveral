@@ -109,7 +109,8 @@
       (Superior, Inferior, Calzado, Accesorios) y el panel, al procesar, la cambia por la exacta de su uniforme con el maestro
       (misma talla). La ficha avisa qué se ajustó y marca en rojo lo que no es de su uniforme.
 - [x] Códigos con ceros a la izquierda ("010" = "10"): Analista de Gestión Humana sí tenía reglas y no se unían.
-- [ ] Con la gestora: Analista de Gestión Humana solo tiene reglas para hombres (camibuso y jean), no para mujeres.
+- [x] Analista de Gestión Humana: agregadas las reglas de mujer (RCI0638 camibuso dama tipo polo blanco 0029050,
+      RCI0639 jean dama clásico oscuro 0029095). La gestora debe tenerlas también en su catálogo del panel antes de exportar.
 - [ ] Con la gestora: sin reglas Mercadeo Cuatrillo, Frigorífico, Auxiliar de Aseo y Servicios Generales (hoy 3 personas activas).
 - [ ] Con la gestora: 87 cargos del maestro (248 personas activas) no están en CAT_Cargo; los que más: Aprendiz SENA (73),
       Administrador Junior (23), Senior (20) y Máster (8), Asistente de Compras (14). Los administradores sí compran dotación.
