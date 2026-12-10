@@ -58,14 +58,6 @@
   .f-resultados button:last-child { border-bottom: 0; }
   .f-busca-prenda { margin-bottom: 10px; }
   .f-prendas { display: grid; gap: 10px; }
-  /* Compra: "Otras prendas" por tipo, cada grupo se abre al tocarlo */
-  .f-grupos { margin-top: 18px; }
-  .f-grupos h4 { margin: 0 0 8px; font-size: 15px; color: var(--texto-2); }
-  .f-grupo { border: 1.5px solid var(--linea); border-radius: 14px; margin-bottom: 10px; }
-  .f-grupo summary { cursor: pointer; padding: 14px; font-weight: 700; list-style-position: inside; }
-  .f-grupo summary small { color: var(--texto-2); font-weight: 400; }
-  .f-grupo[open] summary { border-bottom: 1px solid var(--linea); }
-  .f-grupo .f-prendas { padding: 10px; }
   .f-prenda { border: 1.5px solid var(--linea); border-radius: 14px; overflow: hidden; }
   .f-prenda.elegida { border-color: var(--tinte); }
   .f-prenda-cabeza { width: 100%; display: flex; align-items: center; gap: 12px; border: 0; background: none; padding: 10px; text-align: left; cursor: pointer; }
