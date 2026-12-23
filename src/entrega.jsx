@@ -143,7 +143,11 @@ function calcularRonda(gente, catalogo, existencias, par) {
     // cambia entre el pedido y la entrega. Solo se descuenta lo que la gestora decida usar de bodega
     // en ese ítem (por ejemplo, para salir de un sobre-stock): parametros.usarBodega["cod|color|talla"].
     const usar = Math.min(Number(((par.usarBodega || {})[k])) || 0, bodega, t.necesita);
-    return { ...t, clave: k, bodega, usar, comprar: t.necesita - usar };
+    const calculado = t.necesita - usar;
+    // La gestora puede cambiar cuánto comprar (p. ej. el proveedor vende por docena): parametros.comprarAMano["cod|color|talla"]
+    const aMano = (par.comprarAMano || {})[k];
+    const cambiado = aMano != null && aMano !== '' && Number(aMano) >= 0 && Number(aMano) !== calculado;
+    return { ...t, clave: k, bodega, usar, calculado, aMano: cambiado, comprar: cambiado ? Number(aMano) : calculado };
   }).sort((a, b) => (a.proveedor || 'ZZZ').localeCompare(b.proveedor || 'ZZZ') || a.nombre.localeCompare(b.nombre, 'es') || a.cod.localeCompare(b.cod) || compararTallas(a.talla, b.talla));
 
   const conFaltantes = personas.filter((p) => p.items.some((it) => it.estado !== 'ok'));
@@ -327,7 +331,8 @@ function RondaDotacion({ inicial, gente, catalogo, existencias, raiz, usuario, a
       {pestana === 'parametros' && <ParametrosRonda par={par} cambiar={cambiar} congelada={congelada} />}
       {pestana === 'quienes' && <QuienesReciben resultado={resultado} />}
       {pestana === 'comprar' && <QueComprar resultado={resultado} catalogo={catalogo} existencias={existencias} ronda={ronda} congelada={congelada}
-                                             onUsar={(clave, cant) => cambiar('usarBodega', { ...(par.usarBodega || {}), [clave]: cant })} />}
+                                             onUsar={(clave, cant) => cambiar('usarBodega', { ...(par.usarBodega || {}), [clave]: cant })}
+                                             onComprar={(clave, cant) => { const x = { ...(par.comprarAMano || {}) }; if (cant == null) delete x[clave]; else x[clave] = cant; cambiar('comprarAMano', x); }} />}
       {pestana === 'proveedores' && <PorProveedor resultado={resultado} catalogo={catalogo} ronda={ronda} />}
 
       {!congelada && (
@@ -446,17 +451,18 @@ function descargarExcel(nombreArchivo, nombreHoja, titulos, filas, anchos) {
  * En cada ítem se puede poner cuánto usar de bodega (para salir de un sobre-stock) y eso
  * se descuenta de lo que se compra. onUsar(clave, cantidad) lo guarda en los parámetros.
  */
-function QueComprar({ resultado, catalogo, existencias, ronda, congelada, onUsar }) {
+function QueComprar({ resultado, catalogo, existencias, ronda, congelada, onUsar, onComprar }) {
   const [soloComprar, setSoloComprar] = useState(true);
   const [soloStock, setSoloStock] = useState(false);
   const filas = resultado.totales.filter((t) => (!soloComprar || t.comprar > 0) && (!soloStock || t.bodega > 0));
   const color = (c) => (catalogo.colores && catalogo.colores[c]) || c;
   const usando = resultado.totales.filter((t) => t.usar > 0);
+  const aMano = resultado.totales.filter((t) => t.aMano);
   function excel() {
     descargarExcel(`Que_comprar_${ronda.id}.xlsx`, 'Qué comprar',
-      ['Proveedor', 'Cod_Item', 'Prenda', 'Nombre simple', 'Color', 'Talla', 'Necesita', 'En bodega (informativo)', 'Usar de bodega', 'A comprar'],
-      resultado.totales.map((t) => [t.proveedor || 'SIN PROVEEDOR', t.cod, t.nombreErp, t.nombre, color(t.color), t.talla, t.necesita, t.bodega, t.usar || 0, t.comprar]),
-      [14, 10, 40, 16, 12, 7, 10, 12, 12, 10]);
+      ['Proveedor', 'Cod_Item', 'Prenda', 'Nombre simple', 'Color', 'Talla', 'Necesita', 'En bodega (informativo)', 'Usar de bodega', 'A comprar', 'Cambiado a mano (el cálculo decía)'],
+      resultado.totales.map((t) => [t.proveedor || 'SIN PROVEEDOR', t.cod, t.nombreErp, t.nombre, color(t.color), t.talla, t.necesita, t.bodega, t.usar || 0, t.comprar, t.aMano ? t.calculado : '']),
+      [14, 10, 40, 16, 12, 7, 10, 12, 12, 10, 14]);
   }
   let provAnterior = null;
   return (
@@ -473,6 +479,8 @@ function QueComprar({ resultado, catalogo, existencias, ronda, congelada, onUsar
         Se compra todo lo que se necesita: el proveedor lo arma personalizado por persona y la bodega cambia antes de la entrega.
         La columna “En bodega” es informativa{existencias ? ` (bodega ${existencias.bodega} al ${fechaLarga(existencias.fecha)})` : ''}. Si quieres salir de un sobre-stock, pon en ese ítem cuánto usar de bodega.
         {usando.length > 0 && <strong> Usando bodega en {plural(usando.length, 'ítem', 'ítems')}: {usando.reduce((a, t) => a + t.usar, 0)} unidades menos por comprar.</strong>}
+        {' '}“A comprar” también se puede cambiar (p. ej. si el proveedor vende por docena); queda marcado.
+        {aMano.length > 0 && <strong> Cambiado a mano en {plural(aMano.length, 'ítem', 'ítems')}.</strong>}
       </p>
       <div className="tarjeta">
         {!filas.length ? <div className="vacio"><h3>Nada con este filtro</h3></div> : (
@@ -491,7 +499,14 @@ function QueComprar({ resultado, catalogo, existencias, ronda, congelada, onUsar
                       <td className="der">{congelada || !t.bodega ? <span className="numeros">{t.usar || ''}</span>
                         : <input className="usar-bodega" type="number" min={0} max={Math.min(t.bodega, t.necesita)} value={t.usar || ''} placeholder="0"
                                  aria-label={`Usar de bodega en ${t.nombre} ${t.talla}`} onChange={(e) => onUsar(t.clave, Math.max(0, Math.min(Number(e.target.value) || 0, t.bodega, t.necesita)))} />}</td>
-                      <td className="der numeros"><strong>{t.comprar}</strong></td>
+                      <td className="der">
+                        {congelada ? <strong className="numeros">{t.comprar}</strong>
+                          : <input className="usar-bodega" type="number" min={0} value={t.comprar} aria-label={`A comprar de ${t.nombre} ${t.talla}`}
+                                   style={t.aMano ? { borderColor: 'var(--naranja, #c77700)', fontWeight: 700 } : { fontWeight: 700 }}
+                                   onChange={(e) => onComprar(t.clave, e.target.value === '' ? null : Math.max(0, Number(e.target.value) || 0))} />}
+                        {/* Si se cambió a mano: cuánto decía el cálculo y cómo volver a él */}
+                        {t.aMano && <span className="fila-sub" style={{ display: 'block', fontSize: 12 }}>cálculo: {t.calculado}{!congelada && <> · <button className="boton boton-texto" style={{ padding: 0, minHeight: 0, fontSize: 12 }} onClick={() => onComprar(t.clave, null)}>volver</button></>}</span>}
+                      </td>
                     </tr>
                   </React.Fragment>
                 );

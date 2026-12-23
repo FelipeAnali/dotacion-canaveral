@@ -161,3 +161,7 @@
       Revisar que el flujo de Power Automate acepte varios correos en "Para" separados por ";".
 - [ ] Correo "recibimos tu solicitud" con Power Automate apenas cae el .zip en Recibidos (el correo va dentro del .zip:
       el flujo debe extraerlo a una carpeta temporal y leer solicitud.json). Falta armar el flujo.
+
+## Entrega masiva (23 dic)
+- [x] "A comprar" se puede cambiar a mano en Qué comprar (queda marcado con el cálculo y botón volver; va al Excel y a Por proveedor).
+- [ ] Formatos FOR-020 en PDF uno por persona (nombre = cédula), en un .zip con una carpeta por sede.
