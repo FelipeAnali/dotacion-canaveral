@@ -114,8 +114,11 @@
 - [ ] Con la gestora: sin reglas Mercadeo Cuatrillo, Frigorífico, Auxiliar de Aseo y Servicios Generales (hoy 3 personas activas).
 - [x] Los 87 cargos del maestro que faltaban ya están en el catálogo (solo id y nombre); 191 y 61 con el nombre del maestro.
       La gestora debe cargar el catálogo nuevo en su carpeta (`Fuentes/catalogo.json`).
-- [ ] Con la gestora: esos 87 cargos no tienen reglas de uniforme (Compra dice "su cargo no tiene uniforme definido").
-      Los que más: Aprendiz SENA (73), Administrador Junior (23), Senior (20), Máster (8), Asistente de Compras (14).
+- [x] Reglas de uniforme de los cargos que no tenían (Excel "Catalogo_dotacion_que_falta" de la gestora, 23 dic):
+      138 reglas nuevas (RCI0640 a RCI0777) en 56 cargos, por cargo y género (GLOBAL); color = el único de la prenda.
+      Incluye Aprendiz SENA. El chef Momentum del Asesor de experiencia hombre va solo al centro de costo 200216.
+      36 grupos quedaron "no aplica" (jefes, directores, aseo, servicios generales): siguen sin uniforme a propósito.
+      Se juntó el cargo 61 que estaba dos veces ("061" y "61"). La gestora debe cargar el catálogo nuevo en Fuentes.
 - [x] Link: nueva opción "Actualizar mis tallas" (reemplaza la encuesta DOTACIÓN de Forms). Pregunta las tallas de su
       uniforme (lo que solo llevan algunas secciones, como overol o saco, es opcional) y si está en embarazo (mujeres).
       En el panel se procesa en la Bandeja y queda en Personas/<cédula>.json (historial "link de tallas"); si la persona
