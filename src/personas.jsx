@@ -176,19 +176,29 @@ async function aplicarPersonas(raiz, usuario, lista, avance) {
   const carpeta = await subcarpeta(raiz, C.personas);
   let n = 0;
   for (const x of lista) {
-    const p = x.antes ? JSON.parse(JSON.stringify(x.antes)) : { version: 1, rev: 0, entregas: [], historialTallas: [], bitacora: [], tallas: {} };
+    // Se vuelve a leer la ficha del disco justo antes de guardar: si mientras tanto se procesaron tallas del link
+    // (o la creó el link), se trabaja sobre esa versión y no sobre la copia que se leyó al subir el Excel.
+    const enDisco = await leerJson(carpeta, archivoPersona(x.cedula));
+    const base = enDisco || x.antes;
+    const p = base ? JSON.parse(JSON.stringify(base)) : { version: 1, rev: 0, entregas: [], historialTallas: [], bitacora: [], tallas: {} };
+    const nuevasTallas = x.resp ? tallasAplicables(base, x.resp) : {};   // la encuesta no pisa lo más nuevo del link ni del panel
     const acciones = [];
-    if (x.m) { Object.assign(p, x.m); acciones.push(x.antes ? 'Actualizado desde el maestro' : 'Creado desde el maestro'); }
+    if (x.m) { Object.assign(p, x.m); acciones.push(base ? 'Actualizado desde el maestro' : 'Creado desde el maestro'); }
     if (x.quitarDelMaestro && p.activo !== false) { p.activo = false; acciones.push('Ya no está en el maestro: queda retirado'); }
     if (x.resp) {
-      Object.entries(x.nuevasTallas).forEach(([tipo, valor]) => {
+      Object.entries(nuevasTallas).forEach(([tipo, valor]) => {
         p.historialTallas = [...(p.historialTallas || []), { fecha: new Date().toISOString(), tipo, antes: (p.tallas || {})[tipo] || '—', despues: valor, origen: 'encuesta' }];
         p.tallas = { ...(p.tallas || {}), [tipo]: valor };
       });
-      p.tallasEncuesta = { fecha: x.resp.fecha, id: x.resp.id };
-      p.requiereMaterna = x.resp.requiereMaterna;
-      if (x.resp.observacion) p.observacionTallas = x.resp.observacion;
-      if (Object.keys(x.nuevasTallas).length) acciones.push(`Tallas de la encuesta: ${Object.entries(x.nuevasTallas).map(([k, v]) => `${NOMBRES_TALLA[k]} ${v}`).join(', ')}`);
+      // Embarazo, observación y fecha de la encuesta: solo si esta respuesta es igual o más nueva que la guardada
+      // (si ya llegó algo más nuevo por el link de tallas, eso manda)
+      const guardada = (p.tallasEncuesta && p.tallasEncuesta.fecha) || '';
+      if (!guardada || x.resp.fecha >= guardada) {
+        p.tallasEncuesta = { fecha: x.resp.fecha, id: x.resp.id };
+        p.requiereMaterna = x.resp.requiereMaterna;
+        if (x.resp.observacion) p.observacionTallas = x.resp.observacion;
+      }
+      if (Object.keys(nuevasTallas).length) acciones.push(`Tallas de la encuesta: ${Object.entries(nuevasTallas).map(([k, v]) => `${NOMBRES_TALLA[k]} ${v}`).join(', ')}`);
     }
     anotar(p, usuario, acciones.join(' · ') || 'Revisado');
     p.bitacora = (p.bitacora || []).slice(-50);

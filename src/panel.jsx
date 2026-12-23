@@ -66,7 +66,7 @@ const CONFIG = window.CONFIG_DOTACION;
 const LOGO = window.LOGO_CANAVERAL;
 const C = CONFIG.carpetas;
 const MS_POR_DIA = 24 * 60 * 60 * 1000;
-const VERSION_PANEL = '2026-12-23.1';
+const VERSION_PANEL = '2026-12-23.2';
 
 /* ==========================================================================
    1. UTILIDADES (las mismas del panel de Gestión Humana)
@@ -376,9 +376,33 @@ function ajustarAlUniforme(items, persona, catalogo) {
  * Revisiones automáticas de una solicitud: lo que hoy ella revisa a ojo.
  * Devuelve [{ tipo: 'error'|'aviso'|'info', texto }].
  */
+/**
+ * IDENTIDAD (opción A): ¿quien llenó el link es la persona? Se compara con el maestro (Personas/<cédula>.json):
+ *  - el mes y año de ingreso que escribió ("2021-03") contra la fecha de ingreso del maestro;
+ *  - el nombre que escribió contra el del maestro (al menos 2 palabras en común, sin importar el orden ni tildes).
+ * Solo avisa, no bloquea: la gestora decide. Si no hay maestro, o el .zip es viejo y no trae ingreso, no dice nada.
+ */
+const palabrasNombre = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().split(/[^A-ZÑ]+/).filter((w) => w.length > 1);
+const MESES_LARGOS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const mesAnio = (f) => { const m = /^(\d{4})-(\d{2})/.exec(f || ''); return m ? `${MESES_LARGOS[Number(m[2]) - 1]} de ${m[1]}` : '—'; };
+function verificarIdentidad(enviada, persona) {
+  const r = [];
+  if (!persona || !enviada) return r;
+  if (enviada.ingreso && persona.fechaIngreso && String(persona.fechaIngreso).slice(0, 7) !== enviada.ingreso) {
+    r.push({ tipo: 'error', texto: `El mes de ingreso que escribió (${mesAnio(enviada.ingreso)}) no coincide con el maestro (${mesAnio(persona.fechaIngreso)}). Puede que no lo haya llenado la persona: confirma antes de seguir.` });
+  }
+  const escrito = palabrasNombre(enviada.nombre);
+  const delMaestro = new Set(palabrasNombre(persona.nombre));
+  if (escrito.length && delMaestro.size && escrito.filter((w) => delMaestro.has(w)).length < Math.min(2, escrito.length)) {
+    r.push({ tipo: 'aviso', texto: `El nombre que escribió (${enviada.nombre}) no se parece al del maestro (${nombreBonito(persona.nombre)}).` });
+  }
+  return r;
+}
+
 function revisarSolicitud(sol, persona, tallasValidas) {
   const r = [];
   if (!persona) r.push({ tipo: 'error', texto: `La cédula ${sol.persona.cedula} no está en Personas (maestro). Revisa que esté bien escrita antes de aprobar.` });
+  verificarIdentidad(sol.persona, persona).forEach((x) => r.push(x));   // mes de ingreso y nombre vs. el maestro
   // Lo que se ajustó al uniforme al procesarla (ver ajustarAlUniforme)
   (sol.ajusteUniforme || []).forEach((c) => r.push(c));
   sol.items.forEach((it) => {
@@ -507,10 +531,10 @@ async function leerEstadosCorreos(raiz) {
    También se acepta un .json suelto (con sus adjuntos en Recibidos/Adjuntos/).
    El .json tiene
      { "version": 1, "tipo": "solicitud", "proceso": "compra"|"sst_sga"|"cambio",
-       "subtipo": "...", "enviado": fecha, "persona": { cedula, nombre, cargo, sede, ccosto, correo },
+       "subtipo": "...", "enviado": fecha, "persona": { cedula, nombre, cargo, sede, ccosto, correo, ingreso: "AAAA-MM" },
        "items": [{ prenda, talla, cant, tallaActual? }], "datos": {...}, "adjuntos": [...] }
    o { "version": 1, "tipo": "novedad", "novedad": "sobrante"|"faltante"|"rotulo"|"cargo", ..., "adjuntos": [...] }
-   o { "version": 1, "tipo": "tallas", "persona": { cedula, nombre, genero, idCargo, cargo, idSede, sede },
+   o { "version": 1, "tipo": "tallas", "persona": { cedula, nombre, genero, ingreso, idCargo, cargo, idSede, sede },
        "tallas": { superior, inferior, calzado, overol, saco }, "requiereMaterna", "observacion" }
      (la opción "Actualizar mis tallas": reemplaza la encuesta DOTACIÓN de Forms)
    Los archivos que nombra "adjuntos" (fotos, PDF) los deja la app en Recibidos/Adjuntos/;
@@ -624,7 +648,10 @@ async function procesarRecibido(raiz, item, usuario, idsExistentes, catalogo, cl
   if (item.analisis.tipo === 'tallas') {
     await guardarTallasDelLink(raiz, j, usuario);
   } else if (item.analisis.tipo === 'solicitud') {
-    const id = siguienteId(CONFIG.procesos[j.proceso].prefijo, idsExistentes);
+    let id = siguienteId(CONFIG.procesos[j.proceso].prefijo, idsExistentes);
+    // Otro computador pudo crear ese número hace poco (OneDrive sincroniza con demora): si ya está en la carpeta, se toma el siguiente
+    const carpetaSol = await subcarpeta(raiz, C.solicitudes);
+    while (await existe(carpetaSol, `${id}.json`)) { idsExistentes.push(id); id = siguienteId(CONFIG.procesos[j.proceso].prefijo, idsExistentes); }
     const sol = {
       version: 1, id, proceso: j.proceso, subtipo: j.subtipo || CONFIG.procesos[j.proceso].nombre,
       persona: j.persona, items: j.items, datos: j.datos || {}, adjuntos: j.adjuntos || [],
@@ -645,7 +672,9 @@ async function procesarRecibido(raiz, item, usuario, idsExistentes, catalogo, cl
     await escribirJson(await subcarpeta(raiz, C.solicitudes), archivoSolicitud(sol), { ...sol, rev: 1 });
     idsExistentes.push(id);
   } else {
-    const id = siguienteId('NV', idsExistentes);
+    let id = siguienteId('NV', idsExistentes);
+    const carpetaNov = await subcarpeta(raiz, C.novedades);   // igual que arriba: no pisar una novedad que ya existe
+    while (await existe(carpetaNov, `${id}.json`)) { idsExistentes.push(id); id = siguienteId('NV', idsExistentes); }
     const nov = {
       version: 1, id, tipo: j.novedad, sede: j.sede, reporta: j.reporta, prenda: j.prenda || {},
       color: j.color || '', talla: j.talla || '', cantidad: j.cantidad || 1, colaborador: j.colaborador || null,
@@ -690,6 +719,7 @@ async function guardarTallasDelLink(raiz, j, usuario) {
   p.requiereMaterna = !!j.requiereMaterna;
   if (j.observacion) p.observacionTallas = j.observacion;
   anotar(p, usuario, `${antes ? '' : 'Creada desde el link de tallas (falta cargar el maestro) · '}Tallas del link: ${cambiadas.join(', ') || 'sin cambios'}`);
+  verificarIdentidad(j.persona, antes).forEach((x) => anotar(p, usuario, `Ojo (link de tallas): ${x.texto}`));
   p.bitacora = (p.bitacora || []).slice(-50);
   await escribirJson(carpeta, archivoPersona(cedula), { ...p, rev: (p.rev || 0) + 1, modificado: ahora, modificadoPor: usuario });
 }
@@ -1313,6 +1343,7 @@ function Bandeja({ items, cargando, procesando, onRecargar, onProcesar, onProces
                 {a.tipo === 'novedad' && j.novedad !== 'cargo' && <span className="fila-sub">{prendaCorta(j.prenda && j.prenda.nombre)} {j.talla ? `talla ${j.talla}` : ''}</span>}
                 <span className="fila-pista">{item.nombre} — llegó {fechaCorta(item.fecha)}</span>
                 {a.errores.length > 0 && <div className="mensajes">{a.errores.map((m, i) => <div key={i} className="mensaje error">{m}</div>)}</div>}
+                {(item.identidad || []).length > 0 && <div className="mensajes">{item.identidad.map((m, i) => <div key={i} className={`mensaje ${m.tipo}`}>{m.texto}</div>)}</div>}
               </div>
               <div className="fila-lado">
                 {a.tipo !== 'invalido' && a.tipo !== 'cargando' && <button className="boton boton-suave" disabled={procesando} onClick={() => onProcesar(item)}>Procesar</button>}
@@ -2380,7 +2411,12 @@ function App() {
       for (const x of await listar(recibidos)) {
         if (x.tipo !== 'file') continue;
         const archivo = await x.handle.getFile();
-        items.push({ nombre: x.nombre, handle: x.handle, fecha: archivo.lastModified, analisis: await analizarRecibido(x.handle) });
+        const analisis = await analizarRecibido(x.handle);
+        // Identidad: solicitudes y tallas se comparan con el maestro para avisar ANTES de procesar
+        const j = analisis.datos;
+        const identidad = (analisis.tipo === 'solicitud' || analisis.tipo === 'tallas') && j.persona && j.persona.cedula
+          ? verificarIdentidad(j.persona, await leerJson(await subcarpeta(carpeta, C.personas), archivoPersona(j.persona.cedula))) : [];
+        items.push({ nombre: x.nombre, handle: x.handle, fecha: archivo.lastModified, analisis, identidad });
       }
       await cargarAjustes(carpeta); // Fuentes/ajustes.json manda sobre config.js (correos, alertas, topes)
       setBandeja(items);

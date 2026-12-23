@@ -138,3 +138,12 @@
       (misma cédula + trámite + fecha "enviado"; en novedades: tipo + cédula o sede + "enviado").
 - [x] Bandeja: las de tallas van con ícono normal; la novedad de cargo muestra "cargo actual → cargo que vino".
 - [x] Se borraron de la raíz los archivos de prueba (tallas_paso.png, tallas_prueba.zip, compra_aprendiz.png).
+
+## Seguridad del link y choques (23 dic) — hecho
+- [x] Opción A: compra, cambio y "Actualizar mis tallas" piden el mes y año de ingreso. El panel lo compara con el maestro
+      (y el nombre: al menos 2 palabras en común). Si no coincide: aviso en la Bandeja antes de procesar y en la ficha
+      de la solicitud; en tallas queda anotado en la bitácora de la persona. No bloquea: decide la gestora.
+- [x] Choque maestro vs. link: "Actualizar personas" vuelve a leer cada ficha justo antes de guardarla; la encuesta de Forms
+      más vieja no pisa las tallas, el embarazo ni la fecha que llegaron por el link.
+- [x] Choque de números: antes de guardar una solicitud o novedad nueva, si ese número ya existe en la carpeta se toma el siguiente.
+- [ ] Acordado: solo la gestora procesa la Bandeja (OneDrive tarda en sincronizar entre computadores).

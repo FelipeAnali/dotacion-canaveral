@@ -131,6 +131,18 @@ const SECCIONES = Object.entries(CAT.ccostos || {}).map(([k, v]) => [k, bonito(v
 /** Trámites que NO preguntan la sección: piden por tipo de prenda y el panel la ajusta con el maestro. */
 const PIDE_SECCION_NO = { compra: true, cambio: true, tallas: true };
 
+/**
+ * Mes y año de ingreso a Cañaveral: se pide en los trámites del colaborador para comprobar, en el panel,
+ * que quien llena el link sea la persona (se compara con la fecha de ingreso del maestro; si no coincide,
+ * el panel avisa, no bloquea). SST/SGA y Novedades no lo piden: los llena otra área o la sede.
+ */
+const PIDE_INGRESO = { compra: true, cambio: true, tallas: true };
+const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+const ANIOS_INGRESO = Array.from({ length: new Date().getFullYear() - 1979 }, (_, i) => String(new Date().getFullYear() - i));
+/** "2021-03" con lo elegido, o '' si falta el mes o el año. */
+const ingresoDe = (p) => (p.ingresoMes && p.ingresoAnio ? `${p.ingresoAnio}-${p.ingresoMes}` : '');
+const ingresoTexto = (p) => (ingresoDe(p) ? `${MESES[Number(p.ingresoMes) - 1]} de ${p.ingresoAnio}` : '');
+
 /** Qué falta en los datos de la persona (vacío = todo bien). */
 function faltaPersona(p, tramite) {
   const f = {};
@@ -139,6 +151,7 @@ function faltaPersona(p, tramite) {
   if (!p.genero) f.genero = 'Elige una opción.';
   if (!p.idCargo) f.idCargo = 'Elige el cargo.';
   if (!p.idSede) f.idSede = 'Elige la sede.';
+  if (PIDE_INGRESO[tramite] && !ingresoDe(p)) f.ingreso = 'Elige el mes y el año en que entró a Cañaveral.';
   // Compra y Cambio no piden sección (como los Forms anteriores): el panel la saca del maestro
   if (!PIDE_SECCION_NO[tramite] && !p.idCcosto) f.idCcosto = 'Elige la sección.';
   // Actualizar tallas no pide correo (no hay citación que avisar)
@@ -170,6 +183,14 @@ function PasoPersona({ tramite, persona, setPersona, mostrarErrores }) {
         <Campo etiqueta="Es" error={f.genero}><Opciones columnas={2} valor={persona.genero} onCambio={(v) => poner('genero', v)} opciones={[['F', 'Mujer'], ['M', 'Hombre']]} /></Campo>
         <Campo etiqueta="Cargo" error={f.idCargo}><Buscador opciones={CARGOS} valor={persona.idCargo} onCambio={(v) => poner('idCargo', v)} placeholder="Escribe parte del cargo" /></Campo>
         <Campo etiqueta="Sede" error={f.idSede}><Buscador opciones={SEDES} valor={persona.idSede} onCambio={(v) => poner('idSede', v)} placeholder="Escribe la sede" /></Campo>
+        {PIDE_INGRESO[tramite] && (
+          <Campo etiqueta="¿En qué mes y año entró a Cañaveral?" ayuda="Se compara con nómina. Si lo llena la sede, pregúntaselo al colaborador." error={f.ingreso}>
+            <div className="f-dos">
+              <select aria-label="Mes de ingreso" value={persona.ingresoMes || ''} onChange={(e) => poner('ingresoMes', e.target.value)}><option value="">Mes</option>{MESES.map((m, i) => <option key={m} value={String(i + 1).padStart(2, '0')}>{m}</option>)}</select>
+              <select aria-label="Año de ingreso" value={persona.ingresoAnio || ''} onChange={(e) => poner('ingresoAnio', e.target.value)}><option value="">Año</option>{ANIOS_INGRESO.map((a) => <option key={a}>{a}</option>)}</select>
+            </div>
+          </Campo>
+        )}
         {!PIDE_SECCION_NO[tramite] && <Campo etiqueta="Sección" ayuda="Donde trabaja: cajas, carnes, panadería, bodega…" error={f.idCcosto}><Buscador opciones={SECCIONES} valor={persona.idCcosto} onCambio={(v) => poner('idCcosto', v)} placeholder="Escribe la sección" /></Campo>}
       </section>
     </>
@@ -728,7 +749,7 @@ async function armarEnvio(tramite, s) {
     const tipos = tallasAPreguntar(p).tipos.map((x) => x.k);
     j = {
       version: 1, tipo: 'tallas', enviado,
-      persona: { cedula: soloDigitos(p.cedula), nombre: p.nombre.trim(), genero: p.genero,
+      persona: { cedula: soloDigitos(p.cedula), nombre: p.nombre.trim(), genero: p.genero, ingreso: ingresoDe(p),
         idCargo: p.idCargo, cargo: CAT.cargos[p.idCargo], idSede: p.idSede, sede: CAT.sedes[p.idSede] },
       tallas: Object.fromEntries(tipos.filter((k) => s.tallas.tallas[k]).map((k) => [k, s.tallas.tallas[k]])),
       requiereMaterna: p.genero === 'F' && s.tallas.embarazo === 'SI',
@@ -751,7 +772,7 @@ async function armarEnvio(tramite, s) {
     j = {
       version: 1, tipo: 'solicitud', proceso: tramite, enviado,
       subtipo: tramite === 'compra' ? 'Compra' : tramite === 'cambio' ? s.extra.subtipo : p.area,
-      persona: { cedula: soloDigitos(p.cedula), nombre: p.nombre.trim(), correo: p.correo.trim(), genero: p.genero,
+      persona: { cedula: soloDigitos(p.cedula), nombre: p.nombre.trim(), correo: p.correo.trim(), genero: p.genero, ...(ingresoDe(p) ? { ingreso: ingresoDe(p) } : {}),
         idCargo: p.idCargo, cargo: CAT.cargos[p.idCargo], idSede: p.idSede, sede: CAT.sedes[p.idSede], idCcosto: p.idCcosto, ccosto: CAT.ccostos[p.idCcosto] },
       items: s.items.map((it) => ({ prenda: it.prenda, cod: it.cod, color: it.color, talla: it.talla, cant: it.cant, ...(it.tallaActual ? { tallaActual: it.tallaActual } : {}) })),
       datos, adjuntos,
@@ -796,6 +817,7 @@ function Resumen({ tramite, s }) {
         <dl className="f-resumen">
           <dt>Colaborador</dt><dd>{p.nombre} · C.C. {p.cedula}</dd>
           <dt>Cargo y sede</dt><dd>{bonito(CAT.cargos[p.idCargo])} · {CAT.sedes[p.idSede]}</dd>
+          <dt>Ingreso</dt><dd>{ingresoTexto(p)}</dd>
           <dt>Tallas</dt><dd>{tipos.filter(({ k }) => s.tallas.tallas[k]).map(({ k, titulo }) => `${titulo} ${s.tallas.tallas[k]}`).join(' · ')}</dd>
           {p.genero === 'F' && <><dt>Embarazo</dt><dd>{s.tallas.embarazo === 'SI' ? 'Sí' : 'No'}</dd></>}
         </dl>
@@ -809,6 +831,7 @@ function Resumen({ tramite, s }) {
         <dt>Trámite</dt><dd>{CF.tramites[tramite].titulo}{s.extra.subtipo ? ` · ${s.extra.subtipo}` : ''}{p.area ? ` · ${p.area}` : ''}</dd>
         <dt>Colaborador</dt><dd>{p.nombre} · C.C. {p.cedula}</dd>
         <dt>Cargo y sede</dt><dd>{bonito(CAT.cargos[p.idCargo])} · {CAT.sedes[p.idSede]}</dd>
+        {PIDE_INGRESO[tramite] && <><dt>Ingreso</dt><dd>{ingresoTexto(p)}</dd></>}
         <dt>Correo</dt><dd>{p.correo}</dd>
         <dt>Prendas</dt><dd>{s.items.map((it) => `${it.cant} ${it.nombre}${it.talla !== 'U' ? ` talla ${it.talla}` : ''}${it.tallaActual ? ` (tiene ${it.tallaActual})` : ''}`).join(', ')}</dd>
         {tramite === 'compra' && <><dt>Autorización</dt><dd>{s.aut.modo === 'app' ? 'Firmada aquí' : 'Subida firmada'}</dd></>}
