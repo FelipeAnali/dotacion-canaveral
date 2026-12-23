@@ -200,6 +200,21 @@ function FacturaDeCompra({ sol, raiz, usuario, avisar, onGuardado }) {
   const f = sol.factura || {};
   const [completar, setCompletar] = useState(false);
   const [ocupado, setOcupado] = useState(false);
+  const [totalAMano, setTotalAMano] = useState('');   // si la cuenta no se pudo leer (escaneo, foto), el total se escribe aquí
+  /** Guarda el total escrito a mano: queda como si se hubiera leído de la cuenta, y se puede completar la autorización. */
+  async function guardarTotal() {
+    const v = Number(String(totalAMano).replace(/\D/g, ''));
+    if (!v) return;
+    setOcupado(true);
+    try {
+      onGuardado(await guardarCambioSolicitud(raiz, usuario, sol, (x) => {
+        x.factura = { ...(x.factura || {}), valor: v, valorAMano: true };
+        x.valorFactura = v;
+      }, `Escribió a mano el total de la cuenta: $${v.toLocaleString('es-CO')} (no se pudo leer del PDF)`));
+      setTotalAMano('');
+      avisar(`Total guardado: $${v.toLocaleString('es-CO')}.`);
+    } catch (e) { avisar(`No se pudo guardar: ${e.message}`, 'error'); } finally { setOcupado(false); }
+  }
   async function subirCuenta(archivo) {
     if (!archivo) return;
     setOcupado(true);
@@ -218,7 +233,16 @@ function FacturaDeCompra({ sol, raiz, usuario, avisar, onGuardado }) {
           <span className={`punto ${f.archivo ? 'hecho' : ''}`} aria-hidden="true">{f.archivo && <Icono nombre="listo" tamano={13} />}</span>
           <div className="fila-texto">
             <span className="item-titulo">La cuenta (factura)</span>
-            <span className="fila-sub">{f.archivo ? `${f.numero || ''} · ${f.valor ? `$${Number(f.valor).toLocaleString('es-CO')}` : 'sin total'} · ${f.archivo}` : 'Déjala en la carpeta Facturas (botón “Facturas” de Compra) o súbela aquí.'}</span>
+            <span className="fila-sub">{f.archivo ? `${f.numero || ''} · ${f.valor ? `$${Number(f.valor).toLocaleString('es-CO')}${f.valorAMano ? ' (escrito a mano)' : ''}` : 'sin total'} · ${f.archivo}` : 'Déjala en la carpeta Facturas (botón “Facturas” de Compra) o súbela aquí.'}</span>
+            {/* La cuenta llegó pero no se le pudo leer el total: se escribe mirando el PDF, para no quedar bloqueada */}
+            {f.archivo && !f.valor && (
+              <span className="fila-sub" style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 6, flexWrap: 'wrap' }}>
+                No se pudo leer el total. Escríbelo mirando la cuenta:
+                <input aria-label="Total de la cuenta" inputMode="numeric" placeholder="Ej. 129834" style={{ width: 130 }} value={totalAMano}
+                       onChange={(e) => setTotalAMano(e.target.value.replace(/\D/g, ''))} onKeyDown={(e) => e.key === 'Enter' && guardarTotal()} />
+                <button className="boton boton-suave" disabled={ocupado || !Number(totalAMano)} onClick={guardarTotal}>Guardar total</button>
+              </span>
+            )}
           </div>
           <label className="boton boton-secundario" style={{ cursor: 'pointer' }}>
             {ocupado ? 'Leyendo…' : f.archivo ? 'Cambiar' : 'Subir cuenta'}

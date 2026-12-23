@@ -147,3 +147,10 @@
       más vieja no pisa las tallas, el embarazo ni la fecha que llegaron por el link.
 - [x] Choque de números: antes de guardar una solicitud o novedad nueva, si ese número ya existe en la carpeta se toma el siguiente.
 - [ ] Acordado: solo la gestora procesa la Bandeja (OneDrive tarda en sincronizar entre computadores).
+
+## Compras: cuenta sin total (23 dic) — hecho
+- [x] Si a una cuenta no se le puede leer el total (escaneo, foto u otro formato), la ficha muestra una casilla para escribirlo
+      mirando el PDF ("escrito a mano" en la ficha y en la bitácora); así se puede completar la autorización y entregar.
+- [x] Carpeta de ejemplo: cuenta también para CO-0001 (FVC-982), para probar el flujo completo con las dos compras.
+- [ ] Prueba real corta: una compra real con su cuenta del ERP y su autorización firmada (ubicación del monto en el papel
+      y correo a facturación por Power Automate).

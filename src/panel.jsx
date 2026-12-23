@@ -66,7 +66,7 @@ const CONFIG = window.CONFIG_DOTACION;
 const LOGO = window.LOGO_CANAVERAL;
 const C = CONFIG.carpetas;
 const MS_POR_DIA = 24 * 60 * 60 * 1000;
-const VERSION_PANEL = '2026-12-23.2';
+const VERSION_PANEL = '2026-12-23.3';
 
 /* ==========================================================================
    1. UTILIDADES (las mismas del panel de Gestión Humana)
@@ -930,6 +930,9 @@ async function carpetaDeEjemplo(modo, usuario) {
   /* --- Una cuenta de ejemplo en Facturas (de la compra citada de Arango Betancur) --- */
   if (modo !== 'uno') await escribir(await subcarpeta(raiz, C.facturas), `${GENTE_EJEMPLO[6].cedula}-FVC-981.pdf`,
     pdfDeEjemplo(`Factura Electronica de Venta No: 901V981  Cliente ${GENTE_EJEMPLO[6].cedula}  SUBTOTAL $109,104  TOTAL A PAGAR $129,834`));
+  // Otra cuenta de ejemplo para CO-0001 (la compra por decidir), así el flujo completo se puede probar con las dos compras
+  if (modo !== 'uno') await escribir(await subcarpeta(raiz, C.facturas), `${GENTE_EJEMPLO[2].cedula}-FVC-982.pdf`,
+    pdfDeEjemplo(`Factura Electronica de Venta No: 901V982  Cliente ${GENTE_EJEMPLO[2].cedula}  SUBTOTAL $98,000  TOTAL A PAGAR $116,620`));
 
   /* --- Entrega masiva: ~160 personas inventadas y una ronda a medio entregar --- */
   if (modo !== 'uno') await ejemploEntregaMasiva(raiz, usuario);

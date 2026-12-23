@@ -1486,7 +1486,7 @@ const CONFIG = window.CONFIG_DOTACION;
 const LOGO = window.LOGO_CANAVERAL;
 const C = CONFIG.carpetas;
 const MS_POR_DIA = 24 * 60 * 60 * 1000;
-const VERSION_PANEL = '2026-12-23.2';
+const VERSION_PANEL = '2026-12-23.3';
 
 /* ==========================================================================
    1. UTILIDADES (las mismas del panel de Gestión Humana)
@@ -3029,6 +3029,8 @@ async function carpetaDeEjemplo(modo, usuario) {
   /* --- PEOR CASO: lo difícil que tiene que aguantar el panel --- */
   /* --- Una cuenta de ejemplo en Facturas (de la compra citada de Arango Betancur) --- */
   if (modo !== 'uno') await escribir(await subcarpeta(raiz, C.facturas), `${GENTE_EJEMPLO[6].cedula}-FVC-981.pdf`, pdfDeEjemplo(`Factura Electronica de Venta No: 901V981  Cliente ${GENTE_EJEMPLO[6].cedula}  SUBTOTAL $109,104  TOTAL A PAGAR $129,834`));
+  // Otra cuenta de ejemplo para CO-0001 (la compra por decidir), así el flujo completo se puede probar con las dos compras
+  if (modo !== 'uno') await escribir(await subcarpeta(raiz, C.facturas), `${GENTE_EJEMPLO[2].cedula}-FVC-982.pdf`, pdfDeEjemplo(`Factura Electronica de Venta No: 901V982  Cliente ${GENTE_EJEMPLO[2].cedula}  SUBTOTAL $98,000  TOTAL A PAGAR $116,620`));
 
   /* --- Entrega masiva: ~160 personas inventadas y una ronda a medio entregar --- */
   if (modo !== 'uno') await ejemploEntregaMasiva(raiz, usuario);
@@ -9452,6 +9454,29 @@ function FacturaDeCompra({
   const f = sol.factura || {};
   const [completar, setCompletar] = useState(false);
   const [ocupado, setOcupado] = useState(false);
+  const [totalAMano, setTotalAMano] = useState(''); // si la cuenta no se pudo leer (escaneo, foto), el total se escribe aquí
+  /** Guarda el total escrito a mano: queda como si se hubiera leído de la cuenta, y se puede completar la autorización. */
+  async function guardarTotal() {
+    const v = Number(String(totalAMano).replace(/\D/g, ''));
+    if (!v) return;
+    setOcupado(true);
+    try {
+      onGuardado(await guardarCambioSolicitud(raiz, usuario, sol, x => {
+        x.factura = {
+          ...(x.factura || {}),
+          valor: v,
+          valorAMano: true
+        };
+        x.valorFactura = v;
+      }, `Escribió a mano el total de la cuenta: $${v.toLocaleString('es-CO')} (no se pudo leer del PDF)`));
+      setTotalAMano('');
+      avisar(`Total guardado: $${v.toLocaleString('es-CO')}.`);
+    } catch (e) {
+      avisar(`No se pudo guardar: ${e.message}`, 'error');
+    } finally {
+      setOcupado(false);
+    }
+  }
   async function subirCuenta(archivo) {
     if (!archivo) return;
     setOcupado(true);
@@ -9482,7 +9507,30 @@ function FacturaDeCompra({
     className: "item-titulo"
   }, "La cuenta (factura)"), /*#__PURE__*/React.createElement("span", {
     className: "fila-sub"
-  }, f.archivo ? `${f.numero || ''} · ${f.valor ? `$${Number(f.valor).toLocaleString('es-CO')}` : 'sin total'} · ${f.archivo}` : 'Déjala en la carpeta Facturas (botón “Facturas” de Compra) o súbela aquí.')), /*#__PURE__*/React.createElement("label", {
+  }, f.archivo ? `${f.numero || ''} · ${f.valor ? `$${Number(f.valor).toLocaleString('es-CO')}${f.valorAMano ? ' (escrito a mano)' : ''}` : 'sin total'} · ${f.archivo}` : 'Déjala en la carpeta Facturas (botón “Facturas” de Compra) o súbela aquí.'), f.archivo && !f.valor && /*#__PURE__*/React.createElement("span", {
+    className: "fila-sub",
+    style: {
+      display: 'flex',
+      gap: 8,
+      alignItems: 'center',
+      marginTop: 6,
+      flexWrap: 'wrap'
+    }
+  }, "No se pudo leer el total. Escr\xEDbelo mirando la cuenta:", /*#__PURE__*/React.createElement("input", {
+    "aria-label": "Total de la cuenta",
+    inputMode: "numeric",
+    placeholder: "Ej. 129834",
+    style: {
+      width: 130
+    },
+    value: totalAMano,
+    onChange: e => setTotalAMano(e.target.value.replace(/\D/g, '')),
+    onKeyDown: e => e.key === 'Enter' && guardarTotal()
+  }), /*#__PURE__*/React.createElement("button", {
+    className: "boton boton-suave",
+    disabled: ocupado || !Number(totalAMano),
+    onClick: guardarTotal
+  }, "Guardar total"))), /*#__PURE__*/React.createElement("label", {
     className: "boton boton-secundario",
     style: {
       cursor: 'pointer'
