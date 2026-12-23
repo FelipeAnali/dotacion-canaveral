@@ -69,7 +69,7 @@ Ver **`PENDIENTES.md`**. Lo más próximo: enlace de subida de OneDrive, publica
 
 ## Repositorio y flujo de trabajo
 - Repositorio: https://github.com/FelipeAnali/dotacion-canaveral (rama `main`, público para GitHub Pages; solo datos de ejemplo).
-- El formulario se publica solo con `.github/workflows/formulario.yml` cada vez que cambia `formulario/`. El panel no se publica.
+- `.github/workflows/formulario.yml` publica solo (cuando cambia `formulario/` o `panel-dotacion.html`): el formulario en la raíz y el panel en `/panel/` (https://felipeanali.github.io/dotacion-canaveral/panel/). El panel publicado es solo el programa: los datos siguen en la carpeta Dotacion de OneDrive del computador.
 - Cada cambio: editar en `src/` → `npm run construir` → probar → commit corto en español → push.
 - Si cambia el panel, subir `VERSION_PANEL` en `src/panel.jsx`.
 - Si cambia el catálogo, reemplazar `formulario/catalogo_formulario.js` con el que exporta el panel (Catálogo → "Para el formulario").

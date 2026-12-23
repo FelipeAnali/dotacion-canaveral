@@ -165,3 +165,6 @@
 ## Entrega masiva (23 dic)
 - [x] "A comprar" se puede cambiar a mano en Qué comprar (queda marcado con el cálculo y botón volver; va al Excel y a Por proveedor).
 - [x] Formatos FOR-020 en PDF uno por persona (nombre = cédula), en un .zip con una carpeta por sede (botón "PDF por persona" en la pestaña Entrega).
+
+## Panel con link (23 dic) — hecho
+- [x] El panel se publica en https://felipeanali.github.io/dotacion-canaveral/panel/ (el .html en GitHub queda de respaldo).

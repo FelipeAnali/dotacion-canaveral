@@ -1,14 +1,16 @@
-# Publica SOLO la carpeta formulario/ (index.html + catalogo_formulario.js) en GitHub Pages.
-# Corre sola cada vez que cambia algo dentro de formulario/ en la rama main,
+# Publica en GitHub Pages:
+#   - la carpeta formulario/ (index.html + catalogo_formulario.js) → el link de solicitud (raíz)
+#   - panel-dotacion.html → .../panel/ (el panel de la gestora). Solo es el programa: los datos
+#     siguen en la carpeta Dotacion de OneDrive del computador que lo abre; no se sube nada a internet.
+# Corre sola cada vez que cambia formulario/ o panel-dotacion.html en la rama main,
 # o a mano desde la pestaña Actions ("Run workflow").
-# El panel NO se publica: se usa abriendo panel-dotacion.html en el computador.
 # Requisito (una sola vez): Settings → Pages → Source → "GitHub Actions".
 name: Publicar formulario
 
 on:
   push:
     branches: [main]
-    paths: ['formulario/**']
+    paths: ['formulario/**', 'panel-dotacion.html']
   workflow_dispatch:
 
 permissions:
@@ -32,10 +34,15 @@ jobs:
         uses: actions/checkout@v4
       - name: Preparar Pages
         uses: actions/configure-pages@v5
-      - name: Empaquetar la carpeta formulario
+      - name: Armar el sitio (formulario en la raíz, panel en /panel/)
+        run: |
+          mkdir -p _sitio/panel
+          cp -r formulario/. _sitio/
+          cp panel-dotacion.html _sitio/panel/index.html
+      - name: Empaquetar el sitio
         uses: actions/upload-pages-artifact@v3
         with:
-          path: formulario
+          path: _sitio
       # A veces GitHub falla al publicar con "Fetching artifact metadata failed"
       # (error pasajero suyo). Si pasa, se espera un momento y se intenta otra vez solo.
       - name: Publicar
