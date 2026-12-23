@@ -66,7 +66,7 @@ const CONFIG = window.CONFIG_DOTACION;
 const LOGO = window.LOGO_CANAVERAL;
 const C = CONFIG.carpetas;
 const MS_POR_DIA = 24 * 60 * 60 * 1000;
-const VERSION_PANEL = '2026-12-23.3';
+const VERSION_PANEL = '2026-12-23.4';
 
 /* ==========================================================================
    1. UTILIDADES (las mismas del panel de Gestión Humana)
@@ -492,13 +492,20 @@ function textoCorreo(sol, tipo) {
 }
 
 /** Anota el correo en la solicitud y devuelve el .json que se deja para Power Automate. */
+/** A quién va un correo al colaborador: el correo escrito en el link y el del maestro, sin repetir ("a; b"). */
+function destinatarios(persona) {
+  const lista = [persona.correo, persona.correoMaestro].map((c) => String(c || '').trim().toLowerCase()).filter(Boolean);
+  return [...new Set(lista)].join('; ');
+}
+
 function registrarCorreo(sol, tipo, usuario) {
   const n = (sol.correos || []).filter((x) => x.tipo === tipo).length + 1;
   const id = `${sol.id}_${tipo}_${n}`;
   const { asunto, cuerpoHtml } = textoCorreo(sol, tipo);
   const creado = new Date().toISOString();
-  sol.correos = [...(sol.correos || []), { id, tipo, creado, para: sol.persona.correo }];
-  return { version: 1, id, solicitud: sol.id, tipo, para: sol.persona.correo, asunto, cuerpoHtml, creado, creadoPor: usuario };
+  const para = destinatarios(sol.persona);
+  sol.correos = [...(sol.correos || []), { id, tipo, creado, para }];
+  return { version: 1, id, solicitud: sol.id, tipo, para, asunto, cuerpoHtml, creado, creadoPor: usuario };
 }
 
 /** Estado de cada correo según su carpeta: { [id]: { estado, enviado?, error? } }. */
@@ -659,9 +666,11 @@ async function procesarRecibido(raiz, item, usuario, idsExistentes, catalogo, cl
       origen: item.handle.name,
     };
     anotar(sol, usuario, `Procesó la solicitud (archivo ${item.handle.name})`);
+    const maestro = await leerJson(await subcarpeta(raiz, C.personas), archivoPersona(j.persona.cedula));
+    // El correo del maestro de nómina: los correos al colaborador (citación, envío, rechazo) van a este y al del link
+    if (maestro && maestro.correo) sol.persona = { ...sol.persona, correoMaestro: maestro.correo };
     // Compra y Cambio llegan sin sección: se ajustan a la prenda exacta de su uniforme con el maestro
     if (j.proceso === 'compra' || j.proceso === 'cambio') {
-      const maestro = await leerJson(await subcarpeta(raiz, C.personas), archivoPersona(j.persona.cedula));
       const { items, cambios } = ajustarAlUniforme(sol.items, maestro, catalogo);
       sol.items = items;
       if (cambios.length) { sol.ajusteUniforme = cambios; cambios.forEach((c) => anotar(sol, usuario, c.texto)); }

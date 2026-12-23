@@ -37,13 +37,13 @@ Dotacion/
 { "version": 1, "tipo": "solicitud", "proceso": "cambio", "subtipo": "Cambio de talla",
   "enviado": "2026-12-02T08:15:00-05:00",
   "persona": { "cedula": "1144001122", "nombre": "GOMEZ RUIZ LAURA", "cargo": "ASESOR DE EXPERIENCIA",
-               "sede": "SC PASOANCHO", "ccosto": "CAJAS", "correo": "laura@ejemplo.com", "ingreso": "2019-03" },
+               "sede": "SC PASOANCHO", "ccosto": "CAJAS", "correo": "laura@ejemplo.com" },
   "items": [ { "prenda": "DOTA.JEAN DAMA CLASICO CANAVERAL CLARO", "talla": "12", "cant": 2, "tallaActual": "10" } ],
   "datos": { "observacion": "", "recibioAntes": "SI" },
   "adjuntos": ["etiqueta_jean.jpg"] }
 ```
-`proceso`: `compra` | `sst_sga` | `cambio`. `persona.ingreso` (mes y año de ingreso, "AAAA-MM") lo piden compra, cambio y
-"Actualizar mis tallas": el panel lo compara con la fecha de ingreso del maestro, y el nombre con el del maestro, y avisa si no coinciden (no bloquea). Una novedad: `"tipo": "novedad"`, `"novedad": "sobrante" | "faltante" | "rotulo" | "cargo"`,
+`proceso`: `compra` | `sst_sga` | `cambio`. El panel compara el nombre con el del maestro (por la cédula) y avisa si no coincide (no bloquea).
+Al procesar guarda `persona.correoMaestro` (el correo del maestro): los correos al colaborador van al del link y a ese, separados por "; ". Una novedad: `"tipo": "novedad"`, `"novedad": "sobrante" | "faltante" | "rotulo" | "cargo"`,
 con `sede`, `reporta`, `prenda: { codigo, nombre }`, `color`, `talla`, `cantidad`, `colaborador` y `detalle`.
 
 ### Solicitud procesada (Solicitudes/<ID>.json)

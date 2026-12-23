@@ -140,8 +140,8 @@
 - [x] Se borraron de la raíz los archivos de prueba (tallas_paso.png, tallas_prueba.zip, compra_aprendiz.png).
 
 ## Seguridad del link y choques (23 dic) — hecho
-- [x] Opción A: compra, cambio y "Actualizar mis tallas" piden el mes y año de ingreso. El panel lo compara con el maestro
-      (y el nombre: al menos 2 palabras en común). Si no coincide: aviso en la Bandeja antes de procesar y en la ficha
+- [x] ~~Opción A: el link pedía el mes y año de ingreso~~ — se quitó el 23 dic (la gestora: que no digiten tanto).
+      Queda: cédula + nombre comparados con el maestro (al menos 2 palabras en común). Si no coincide: aviso en la Bandeja antes de procesar y en la ficha
       de la solicitud; en tallas queda anotado en la bitácora de la persona. No bloquea: decide la gestora.
 - [x] Choque maestro vs. link: "Actualizar personas" vuelve a leer cada ficha justo antes de guardarla; la encuesta de Forms
       más vieja no pisa las tallas, el embarazo ni la fecha que llegaron por el link.
@@ -154,3 +154,10 @@
 - [x] Carpeta de ejemplo: cuenta también para CO-0001 (FVC-982), para probar el flujo completo con las dos compras.
 - [ ] Prueba real corta: una compra real con su cuenta del ERP y su autorización firmada (ubicación del monto en el papel
       y correo a facturación por Power Automate).
+
+## Correos y datos del link (23 dic)
+- [x] El link ya no pregunta el mes y año de ingreso (género sí se queda: filtra prendas, tallas y embarazo).
+- [x] Citación, envío a la sede y rechazo van al correo escrito en el link Y al correo del maestro (sin repetir).
+      Revisar que el flujo de Power Automate acepte varios correos en "Para" separados por ";".
+- [ ] Correo "recibimos tu solicitud" con Power Automate apenas cae el .zip en Recibidos (el correo va dentro del .zip:
+      el flujo debe extraerlo a una carpeta temporal y leer solicitud.json). Falta armar el flujo.
