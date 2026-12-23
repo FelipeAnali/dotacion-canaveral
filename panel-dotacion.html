@@ -1486,7 +1486,7 @@ const CONFIG = window.CONFIG_DOTACION;
 const LOGO = window.LOGO_CANAVERAL;
 const C = CONFIG.carpetas;
 const MS_POR_DIA = 24 * 60 * 60 * 1000;
-const VERSION_PANEL = '2026-12-23.5';
+const VERSION_PANEL = '2026-12-23.6';
 
 /* ==========================================================================
    1. UTILIDADES (las mismas del panel de Gestión Humana)
@@ -5131,6 +5131,335 @@ function FormatoOficial({
   })))));
 }
 
+/* ---------- FOR-020 en PDF (uno por persona, para la entrega masiva) ---------- */
+
+/** Helvetica del PDF solo escribe letras latinas: lo demás (emojis, comillas raras) se cambia para que no falle. */
+const textoPdf = t => String(t == null ? '' : t).replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/[^\n\x20-\xFF]/g, '?');
+
+/**
+ * Arma el PDF (A4) del formato SC-ERP-GHU-FOR-020 de una persona con pdf-lib, copiando la
+ * misma cuadrícula de FormatoOficial (anchos y altos del Excel). d = datosFormatoSolicitud(...).
+ * logoPng: bytes del logo (se pasan una vez para no leerlo en cada persona). Devuelve los bytes.
+ */
+async function pdfFormatoEntrega(d, logoPng) {
+  const {
+    PDFDocument,
+    StandardFonts,
+    rgb
+  } = PDFLib;
+  const doc = await PDFDocument.create();
+  doc.setTitle(`Formato de entrega de dotación ${d.cedula}`);
+  const pag = doc.addPage([595.28, 841.89]);
+  const normal = await doc.embedFont(StandardFonts.Helvetica);
+  const negrita = await doc.embedFont(StandardFonts.HelveticaBold);
+  const M = 28.35; // margen de 10 mm, como al imprimir
+  const ancho = 595.28 - 2 * M;
+  const totalAnchos = ANCHOS_FORMATO.reduce((a, b) => a + b, 0);
+  const xCol = [M];
+  ANCHOS_FORMATO.forEach(w => xCol.push(xCol[xCol.length - 1] + w / totalAnchos * ancho));
+  const altoFila = n => ALTOS_FORMATO[n] || 12.6;
+  const yFila = {
+    1: 841.89 - M
+  }; // borde de arriba de cada fila (1 a 32)
+  for (let n = 1; n <= 31; n++) yFila[n + 1] = yFila[n] - altoFila(n);
+  const GRIS = rgb(0.75, 0.75, 0.75),
+    GRIS_CLARO = rgb(0.95, 0.95, 0.95),
+    NEGRO = rgb(0, 0, 0);
+
+  /** Parte el texto en renglones que quepan en el ancho. */
+  function renglones(texto, fuente, tam, w) {
+    const salida = [];
+    for (const parrafo of textoPdf(texto).split('\n')) {
+      let actual = '';
+      for (const palabra of parrafo.split(/\s+/).filter(Boolean)) {
+        const prueba = actual ? `${actual} ${palabra}` : palabra;
+        if (fuente.widthOfTextAtSize(prueba, tam) <= w || !actual) actual = prueba;else {
+          salida.push(actual);
+          actual = palabra;
+        }
+      }
+      salida.push(actual);
+    }
+    return salida;
+  }
+  /**
+   * Una celda: fila n (con rowSpan), columna c (0 a 8, con colSpan). Pinta fondo y borde y escribe
+   * el texto centrado en alto; si no cabe, baja la letra hasta 5.5 pt.
+   */
+  function celda(n, c, texto = '', {
+    col = 1,
+    filas = 1,
+    fondo = null,
+    bold = false,
+    tam = 9,
+    alinear = 'izq',
+    relleno = 3
+  } = {}) {
+    const x = xCol[c],
+      w = xCol[c + col] - x,
+      arriba = yFila[n],
+      h = arriba - yFila[n + filas];
+    pag.drawRectangle({
+      x,
+      y: arriba - h,
+      width: w,
+      height: h,
+      borderColor: NEGRO,
+      borderWidth: 0.75,
+      ...(fondo ? {
+        color: fondo
+      } : {})
+    });
+    if (texto === '' || texto == null) return;
+    const fuente = bold ? negrita : normal;
+    let t = tam,
+      lineas = renglones(texto, fuente, t, w - 2 * relleno);
+    while (t > 5.5 && (lineas.length * t * 1.15 > h - 2 || lineas.some(l => fuente.widthOfTextAtSize(l, t) > w - 2 * relleno))) {
+      t -= 0.5;
+      lineas = renglones(texto, fuente, t, w - 2 * relleno);
+    }
+    const alto = lineas.length * t * 1.15;
+    let y = arriba - (h - alto) / 2 - t;
+    for (const l of lineas) {
+      const lw = fuente.widthOfTextAtSize(l, t);
+      const xt = alinear === 'centro' ? x + (w - lw) / 2 : alinear === 'der' ? x + w - relleno - lw : x + relleno;
+      pag.drawText(l, {
+        x: xt,
+        y: y + t * 0.15,
+        size: t,
+        font: fuente,
+        color: NEGRO
+      });
+      y -= t * 1.15;
+    }
+  }
+  const rotulo = {
+    fondo: GRIS,
+    bold: true,
+    tam: 9.5
+  };
+  const seccion = {
+    fondo: GRIS_CLARO,
+    bold: true,
+    tam: 9.5,
+    alinear: 'centro'
+  };
+
+  // Encabezado: logo + código a la izquierda (A1:C4), títulos a la derecha
+  celda(1, 0, '', {
+    col: 3,
+    filas: 4
+  });
+  if (logoPng) {
+    const logo = await doc.embedPng(logoPng);
+    const w = (xCol[3] - xCol[0]) * 0.62,
+      h = w * (logo.height / logo.width);
+    pag.drawImage(logo, {
+      x: xCol[0] + (xCol[3] - xCol[0] - w) / 2,
+      y: yFila[1] - 3 - h,
+      width: w,
+      height: h
+    });
+  }
+  for (const [i, l] of ['SC-ERP-GHU-FOR-020', 'Version 003'].entries()) {
+    const lw = normal.widthOfTextAtSize(l, 8.5);
+    pag.drawText(l, {
+      x: xCol[0] + (xCol[3] - xCol[0] - lw) / 2,
+      y: yFila[5] + 13 - i * 10,
+      size: 8.5,
+      font: normal,
+      color: NEGRO
+    });
+  }
+  celda(1, 3, 'SUPERTIENDAS CAÑAVERAL S.A.S', {
+    col: 6,
+    filas: 2,
+    bold: true,
+    tam: 12.5,
+    alinear: 'centro'
+  });
+  celda(3, 3, 'FORMATO DE ENTREGA DE DOTACIÓN', {
+    col: 6,
+    filas: 2,
+    bold: true,
+    tam: 12.5,
+    alinear: 'centro'
+  });
+  celda(5, 0, '', {
+    col: 9
+  });
+  // I. Información solicitante
+  celda(6, 0, 'I. INFORMACIÓN SOLICITANTE', {
+    col: 9,
+    ...seccion
+  });
+  celda(7, 0, 'NOMBRE COMPLETO COLABORADOR', {
+    col: 3,
+    ...rotulo
+  });
+  celda(7, 3, d.nombre, {
+    col: 3
+  });
+  celda(7, 6, 'NUMERO DE DOCUMENTO', {
+    col: 2,
+    ...rotulo
+  });
+  celda(7, 8, d.cedula);
+  celda(8, 0, 'CARGO', {
+    col: 3,
+    ...rotulo
+  });
+  celda(8, 3, d.cargo, {
+    col: 3
+  });
+  celda(8, 6, 'FECHA DE INGRESO', {
+    col: 2,
+    ...rotulo
+  });
+  celda(8, 8, fechaDMA(d.fechaIngreso));
+  celda(9, 0, 'CENTRO DE COSTOS', {
+    col: 3,
+    ...rotulo
+  });
+  celda(9, 3, d.ccosto, {
+    col: 3
+  });
+  celda(9, 6, 'FECHA DE ENTREGA', {
+    col: 2,
+    ...rotulo
+  });
+  celda(9, 8, fechaDMA(d.fechaEntrega));
+  celda(10, 0, 'SEDE', rotulo);
+  celda(10, 1, d.sede, {
+    col: 5
+  });
+  celda(10, 6, 'TIPO DE VINCULACION', {
+    col: 2,
+    ...rotulo
+  });
+  celda(10, 8, d.tipo);
+  // II. Entrega de dotación: cabecera y 12 renglones
+  celda(11, 0, 'II. ENTREGA DE DOTACIÓN', {
+    col: 9,
+    ...seccion
+  });
+  const cab = {
+    fondo: GRIS,
+    bold: true,
+    tam: 9.5,
+    alinear: 'centro'
+  };
+  celda(12, 0, 'ELEMENTO', {
+    col: 3,
+    ...cab
+  });
+  celda(12, 3, d.conReintegro ? 'T.REINT' : '', cab);
+  celda(12, 4, 'CANT.', cab);
+  celda(12, 5, 'TALLA', cab);
+  celda(12, 6, 'OBSERVACIONES', {
+    col: 3,
+    ...cab
+  });
+  for (let i = 0; i < FILAS_ELEMENTOS; i++) {
+    const it = d.items[i];
+    const n = 13 + i;
+    const e = {
+      tam: 8,
+      alinear: 'centro',
+      relleno: 2
+    };
+    celda(n, 0, it ? it.elemento : '', {
+      col: 3,
+      ...e
+    });
+    celda(n, 3, it ? it.treint : '', e);
+    celda(n, 4, it ? it.cant : '', e);
+    celda(n, 5, it ? it.talla : '', e);
+    celda(n, 6, it ? it.obs : '', {
+      col: 3,
+      ...e
+    });
+  }
+  // Carné, declaraciones, firma y "en caso de no entrega"
+  celda(25, 0, 'CARNÉ', {
+    col: 4,
+    ...rotulo,
+    alinear: 'der'
+  });
+  celda(25, 4, 'SI ___', {
+    bold: true,
+    alinear: 'centro'
+  });
+  celda(25, 5, 'NO _X_', {
+    bold: true,
+    alinear: 'centro'
+  });
+  celda(25, 6, '', {
+    col: 3
+  });
+  celda(26, 0, 'III. DECLARACIONES Y AUTORIZACIONES', {
+    col: 9,
+    ...seccion
+  });
+  celda(27, 0, TEXTO_DECLARACION, {
+    col: 9,
+    alinear: 'centro',
+    relleno: 8
+  });
+  celda(28, 0, 'FIRMA DEL COLABORADOR', {
+    col: 6,
+    ...rotulo,
+    alinear: 'centro'
+  });
+  celda(28, 6, 'No. CÉDULA', {
+    col: 3,
+    ...rotulo,
+    alinear: 'centro'
+  });
+  celda(29, 0, '', {
+    col: 6
+  });
+  celda(29, 6, d.cedula, {
+    col: 3,
+    alinear: 'centro'
+  });
+  celda(30, 0, 'EN CASO DE NO ENTREGA JUSTIFIQUE', {
+    col: 9,
+    ...seccion
+  });
+  celda(31, 0, '', {
+    col: 9
+  });
+  return doc.save();
+}
+
+/** Nombre de carpeta válido en Windows (sin \ / : * ? " < > |). */
+const nombreCarpeta = t => String(t || 'SIN SEDE').replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim() || 'SIN SEDE';
+
+/**
+ * Un .zip con un PDF del FOR-020 por persona: una carpeta por sede y cada archivo con la cédula
+ * (1112778899.pdf). sols: solicitudes (o personas de una ronda vestidas de solicitud).
+ * Lee de Personas la fecha de ingreso. alAvanzar(hechos, total) para mostrar el avance.
+ */
+async function zipFormatosPorSede(sols, raiz, catalogo, alAvanzar = () => {}) {
+  const buscar = crearBuscadorPrenda(catalogo);
+  const logoPng = await (await fetch(window.LOGO_FORMATO)).arrayBuffer();
+  const carpetaPersonas = await subcarpeta(raiz, C.personas);
+  const zip = new JSZip();
+  let hechos = 0;
+  for (const s of sols) {
+    const persona = await leerJson(carpetaPersonas, archivoPersona(s.persona.cedula));
+    const bytes = await pdfFormatoEntrega(datosFormatoSolicitud(s, persona, buscar), logoPng);
+    zip.folder(nombreCarpeta(s.persona.sede)).file(`${s.persona.cedula}.pdf`, bytes);
+    hechos += 1;
+    if (hechos % 10 === 0 || hechos === sols.length) alAvanzar(hechos, sols.length);
+  }
+  return zip.generateAsync({
+    type: 'blob',
+    compression: 'DEFLATE'
+  });
+}
+
 /**
  * Hoja de formatos para imprimir o guardar en PDF. Recibe una solicitud o una lista
  * (formatos en lote): cada una sale en su propia hoja. Lee de Personas la fecha de ingreso.
@@ -8139,6 +8468,27 @@ function EntregaDeRonda({
   const [plano, setPlano] = useState(false);
   const [noEntrega, setNoEntrega] = useState(null); // { motivo } mientras está abierto el diálogo
   const [guardando, setGuardando] = useState(false);
+  const [armandoPdf, setArmandoPdf] = useState(null); // "Armando 40 de 152…" mientras se hacen los PDF
+
+  /** Descarga un .zip con el FOR-020 en PDF de cada persona de la ronda: una carpeta por sede, archivo = cédula. */
+  async function pdfsPorPersona() {
+    const sols = [...av.conPaquete].sort((a, b) => (a.sede || '').localeCompare(b.sede || '', 'es') || a.nombre.localeCompare(b.nombre, 'es')).map(p => comoSolicitud(ronda, p, n, av.registros[p.cedula]));
+    setArmandoPdf(`Armando 0 de ${sols.length}…`);
+    try {
+      const blob = await zipFormatosPorSede(sols, raiz, catalogo, (h, t) => setArmandoPdf(`Armando ${h} de ${t}…`));
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Formatos_${ronda.id}${doble ? `_entrega${n}` : ''}.zip`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      avisar(`Listo: ${sols.length} formatos en PDF, una carpeta por sede.`);
+    } catch (e) {
+      avisar(`No se pudieron armar los PDF: ${e.message}`, 'error');
+    } finally {
+      setArmandoPdf(null);
+    }
+  }
   const deSede = av.conPaquete.filter(p => p.sede === sede);
   const estadoDe = p => (av.registros[p.cedula] || {}).estado || 'pendiente';
   const palabras = paraBuscar(busqueda.trim()).split(/\s+/).filter(Boolean);
@@ -8245,6 +8595,14 @@ function EntregaDeRonda({
       flex: 1
     }
   }, "Llevas ", /*#__PURE__*/React.createElement("strong", null, av.entregadas.toLocaleString('es-CO'), " de ", av.total.toLocaleString('es-CO')), " entregadas (", pct(av.entregadas, av.total), " %)", av.no ? ` · ${av.no} no se entregaron` : '', "."), /*#__PURE__*/React.createElement("button", {
+    className: "boton boton-secundario",
+    disabled: !!armandoPdf || !av.conPaquete.length,
+    onClick: pdfsPorPersona,
+    title: "Un PDF del formato por persona, con la c\xE9dula como nombre, en una carpeta por sede"
+  }, /*#__PURE__*/React.createElement(Icono, {
+    nombre: "archivo",
+    tamano: 18
+  }), " ", armandoPdf || 'PDF por persona (todas las sedes)'), /*#__PURE__*/React.createElement("button", {
     className: "boton boton-secundario",
     disabled: !entregadasComoSol.length,
     onClick: () => setPlano(true)

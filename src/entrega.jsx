@@ -639,6 +639,21 @@ function EntregaDeRonda({ ronda, onRonda, catalogo, raiz, usuario, avisar }) {
   const [plano, setPlano] = useState(false);
   const [noEntrega, setNoEntrega] = useState(null);   // { motivo } mientras está abierto el diálogo
   const [guardando, setGuardando] = useState(false);
+  const [armandoPdf, setArmandoPdf] = useState(null);  // "Armando 40 de 152…" mientras se hacen los PDF
+
+  /** Descarga un .zip con el FOR-020 en PDF de cada persona de la ronda: una carpeta por sede, archivo = cédula. */
+  async function pdfsPorPersona() {
+    const sols = [...av.conPaquete].sort((a, b) => (a.sede || '').localeCompare(b.sede || '', 'es') || a.nombre.localeCompare(b.nombre, 'es'))
+      .map((p) => comoSolicitud(ronda, p, n, av.registros[p.cedula]));
+    setArmandoPdf(`Armando 0 de ${sols.length}…`);
+    try {
+      const blob = await zipFormatosPorSede(sols, raiz, catalogo, (h, t) => setArmandoPdf(`Armando ${h} de ${t}…`));
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = `Formatos_${ronda.id}${doble ? `_entrega${n}` : ''}.zip`; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      avisar(`Listo: ${sols.length} formatos en PDF, una carpeta por sede.`);
+    } catch (e) { avisar(`No se pudieron armar los PDF: ${e.message}`, 'error'); } finally { setArmandoPdf(null); }
+  }
 
   const deSede = av.conPaquete.filter((p) => p.sede === sede);
   const estadoDe = (p) => (av.registros[p.cedula] || {}).estado || 'pendiente';
@@ -703,6 +718,10 @@ function EntregaDeRonda({ ronda, onRonda, catalogo, raiz, usuario, avisar }) {
         )}
         <div className="campo-en-linea"><label htmlFor="e-fecha">Fecha de entrega</label><input id="e-fecha" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} /></div>
         <span className="fila-sub" style={{ flex: 1 }}>Llevas <strong>{av.entregadas.toLocaleString('es-CO')} de {av.total.toLocaleString('es-CO')}</strong> entregadas ({pct(av.entregadas, av.total)} %){av.no ? ` · ${av.no} no se entregaron` : ''}.</span>
+        <button className="boton boton-secundario" disabled={!!armandoPdf || !av.conPaquete.length} onClick={pdfsPorPersona}
+                title="Un PDF del formato por persona, con la cédula como nombre, en una carpeta por sede">
+          <Icono nombre="archivo" tamano={18} /> {armandoPdf || 'PDF por persona (todas las sedes)'}
+        </button>
         <button className="boton boton-secundario" disabled={!entregadasComoSol.length} onClick={() => setPlano(true)}><Icono nombre="archivo" tamano={18} /> Plano para el ERP</button>
       </div>
 
