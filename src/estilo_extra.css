@@ -9,6 +9,7 @@
   .p-sst_sga { background: var(--alerta-fondo); color: var(--alerta-texto); }
   .p-cambio { background: var(--tinte-suave); color: var(--tinte); }
   .p-novedad { background: var(--relleno); color: var(--texto-2); }
+  .p-repetida { background: var(--rojo-suave); color: var(--rojo); }   /* el mismo .zip llegó dos veces */
 
   /* Estados de la solicitud (c-recibida, c-aprobada y c-rechazada vienen del estilo base) */
   .c-citada { background: var(--tinte-suave); color: var(--tinte); }

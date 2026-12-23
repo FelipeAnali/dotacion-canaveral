@@ -140,8 +140,17 @@ fs.mkdirSync(carpetaFormulario, { recursive: true });
 const catCompleto = JSON.parse(leer('src/datos/catalogo_ejemplo.json'));
 const catFormulario = { version: 1, generado: new Date().toISOString(), prendas: catCompleto.prendas, tallas: catCompleto.tallas, reglas: catCompleto.reglas,
   cargos: catCompleto.cargos, sedes: catCompleto.sedes, ccostos: catCompleto.ccostos, colores: catCompleto.colores, fotos: {} };
-fs.writeFileSync(path.join(carpetaFormulario, 'catalogo_formulario.js'),
-  `// Catálogo para el formulario de solicitud. Se exporta desde el panel (Catálogo → "Para el formulario").\nwindow.CATALOGO_FORMULARIO = ${JSON.stringify(catFormulario)};\n`);
+// catalogo_formulario.js: si el que está fue EXPORTADO DESDE EL PANEL (catálogo real de la gestora,
+// Catálogo → "Para el formulario"), NO se pisa con el de ejemplo. Solo se escribe si no existe o si lo
+// generó este mismo construir.js. El exportado se reconoce por su primera línea ("Exportado desde el panel").
+const rutaCatFormulario = path.join(carpetaFormulario, 'catalogo_formulario.js');
+const catExistente = fs.existsSync(rutaCatFormulario) ? fs.readFileSync(rutaCatFormulario, 'utf8').split('\n')[0] : '';
+if (catExistente.includes('Exportado desde el panel')) {
+  console.log('Aviso: formulario/catalogo_formulario.js fue exportado desde el panel; se deja como está (no se usa el de ejemplo).');
+} else {
+  fs.writeFileSync(rutaCatFormulario,
+    `// Catálogo para el formulario de solicitud. Se exporta desde el panel (Catálogo → "Para el formulario").\nwindow.CATALOGO_FORMULARIO = ${JSON.stringify(catFormulario)};\n`);
+}
 const { code: codigoApp } = Babel.transform(`${leer('src/comun.js')}\n${leer('src/app.jsx')}`, { filename: 'app.jsx', presets: [['react', { runtime: 'classic' }], ['env', { targets: { safari: '13', chrome: '76' }, modules: false }]] });
 const htmlFormulario = `<!doctype html>
 <html lang="es">

@@ -66,7 +66,7 @@ const CONFIG = window.CONFIG_DOTACION;
 const LOGO = window.LOGO_CANAVERAL;
 const C = CONFIG.carpetas;
 const MS_POR_DIA = 24 * 60 * 60 * 1000;
-const VERSION_PANEL = '2026-12-10.7';
+const VERSION_PANEL = '2026-12-23.1';
 
 /* ==========================================================================
    1. UTILIDADES (las mismas del panel de Gestión Humana)
@@ -581,8 +581,44 @@ function siguienteId(prefijo, existentes) {
  * Procesa un archivo de Recibidos: crea la solicitud o novedad, actualiza los
  * datos básicos de la persona y mueve el archivo a Recibidos/Procesados.
  */
-async function procesarRecibido(raiz, item, usuario, idsExistentes, catalogo) {
+/**
+ * REPETIDOS: si el mismo .zip llega dos veces a Recibidos no se crea otra solicitud.
+ * Una solicitud es la misma si coinciden trámite + cédula + fecha "enviado" del formulario;
+ * una novedad, si coinciden tipo + cédula del colaborador (o la sede, en sobrantes) + "enviado".
+ * claveDeRecibido sale del .json que llegó; claveDeGuardada, de lo que ya está en Solicitudes/Novedades.
+ * Las de "tallas" no se marcan: procesarlas otra vez no crea nada nuevo.
+ */
+function claveDeRecibido(analisis) {
+  const j = analisis && analisis.datos;
+  if (!j || !j.enviado) return '';
+  if (analisis.tipo === 'solicitud') return `sol|${j.proceso}|${(j.persona && j.persona.cedula) || ''}|${j.enviado}`;
+  if (analisis.tipo === 'novedad') return `nov|${j.novedad}|${(j.colaborador && j.colaborador.cedula) || j.sede || ''}|${j.enviado}`;
+  return '';
+}
+function claveDeGuardada(x, esNovedad) {
+  const enviado = x.fechas && x.fechas.recibida;
+  if (!enviado) return '';
+  return esNovedad ? `nov|${x.tipo}|${(x.colaborador && x.colaborador.cedula) || x.sede || ''}|${enviado}`
+    : `sol|${x.proceso}|${(x.persona && x.persona.cedula) || ''}|${enviado}`;
+}
+/** Las claves de todo lo ya guardado (para saber qué de la Bandeja está repetido). */
+function clavesGuardadas(solicitudes, novedades) {
+  return new Set([...solicitudes.map((x) => claveDeGuardada(x, false)), ...novedades.map((x) => claveDeGuardada(x, true))].filter(Boolean));
+}
+
+/**
+ * Procesa un archivo de Recibidos. "claves" son las de lo ya guardado (y se le suman las que se crean aquí):
+ * si el archivo es repetido, solo se mueve a Procesados y devuelve 'repetida'.
+ */
+async function procesarRecibido(raiz, item, usuario, idsExistentes, catalogo, claves = new Set()) {
   const j = item.analisis.datos;
+  const clave = claveDeRecibido(item.analisis);
+  if (clave && claves.has(clave)) {
+    const recibidosR = await subcarpeta(raiz, C.recibidos);
+    await moverArchivo(item.handle, recibidosR, await subcarpeta(recibidosR, C.procesados));
+    return 'repetida';
+  }
+  if (clave) claves.add(clave);
   const ahora = new Date().toISOString();
   const recibidos = await subcarpeta(raiz, C.recibidos);
   if (item.analisis.tipo === 'tallas') {
@@ -623,6 +659,7 @@ async function procesarRecibido(raiz, item, usuario, idsExistentes, catalogo) {
     idsExistentes.push(id);
   }
   await moverArchivo(item.handle, recibidos, await subcarpeta(recibidos, C.procesados));
+  return 'procesada';
 }
 
 /**
@@ -1207,8 +1244,15 @@ function DialogoCitarVarias({ cantidad, citasDelDia, onCitar, onCancelar, guarda
 }
 
 /* ---------- Bandeja: lo que llegó a Recibidos ---------- */
-function Bandeja({ items, cargando, procesando, onRecargar, onProcesar, onProcesarTodos, raiz, avisar }) {
+function Bandeja({ items, cargando, procesando, onRecargar, onProcesar, onProcesarTodos, raiz, avisar, solicitudes = [], novedades = [] }) {
   const listos = items.filter((x) => x.analisis && x.analisis.tipo !== 'invalido');
+  // Repetidas: ya existe una igual guardada, o es el mismo archivo que otro de más arriba en la Bandeja
+  const repetidas = useMemo(() => {
+    const vistas = clavesGuardadas(solicitudes, novedades);
+    const marcadas = new Set();
+    items.forEach((x) => { const k = claveDeRecibido(x.analisis); if (!k) return; if (vistas.has(k)) marcadas.add(x.nombre); else vistas.add(k); });
+    return marcadas;
+  }, [items, solicitudes, novedades]);
   /** Pone en Recibidos los .zip que llegaron por otro lado (correo, WhatsApp) y vuelve a revisar. */
   async function agregar(archivos) {
     const recibidos = await subcarpeta(raiz, C.recibidos);
@@ -1251,10 +1295,12 @@ function Bandeja({ items, cargando, procesando, onRecargar, onProcesar, onProces
           const titulo = esSol || esTallas ? nombreBonito(j.persona.nombre) : a.tipo === 'novedad' ? `${CONFIG.tiposNovedad[j.novedad]} · ${j.sede}` : item.nombre;
           return (
             <div key={item.nombre} className="fila">
-              <div className={`icono-caja ${a.tipo === 'invalido' ? 'malo' : esSol ? '' : 'info'}`}><Icono nombre={a.tipo === 'invalido' ? 'alerta' : esSol ? 'prenda' : 'alerta'} /></div>
+              {/* Ícono: alerta solo para inválidos y novedades; las de tallas van con el de Personas (allá quedan guardadas) */}
+              <div className={`icono-caja ${a.tipo === 'invalido' ? 'malo' : esSol || esTallas ? '' : 'info'}`}><Icono nombre={a.tipo === 'invalido' ? 'alerta' : esSol ? 'prenda' : esTallas ? 'personas' : 'alerta'} /></div>
               <div className="fila-texto">
                 <span className="fila-titulo">
                   {esSol && <span className={`chip-proc p-${j.proceso}`}>{CONFIG.procesos[j.proceso].nombre}{j.subtipo && j.subtipo !== CONFIG.procesos[j.proceso].nombre ? ` · ${j.subtipo}` : ''}</span>}
+                  {repetidas.has(item.nombre) && <span className="chip-proc p-repetida" title="Ya llegó antes: al procesarla solo se mueve a Procesados">Repetida</span>}
                   {a.tipo === 'novedad' && <span className="chip-proc p-novedad">Novedad</span>}
                   {esTallas && <span className="chip-proc p-cambio">Tallas</span>}
                   {titulo}
@@ -1262,7 +1308,9 @@ function Bandeja({ items, cargando, procesando, onRecargar, onProcesar, onProces
                 {esSol && <span className="fila-sub"><span className="numeros">C.C. {j.persona.cedula}</span> — {j.persona.cargo} — {j.persona.sede}</span>}
                 {esSol && <span className="fila-sub">{j.items.map((x) => `${prendaCorta(x.prenda)} ${x.talla}`).join(', ')}</span>}
                 {esTallas && <span className="fila-sub"><span className="numeros">C.C. {j.persona.cedula}</span> — {Object.entries(j.tallas).map(([k, v]) => `${NOMBRES_TALLA[k] || k} ${v}`).join(', ')}{j.requiereMaterna ? ' — embarazo' : ''}</span>}
-                {a.tipo === 'novedad' && <span className="fila-sub">{prendaCorta(j.prenda && j.prenda.nombre)} {j.talla ? `talla ${j.talla}` : ''}</span>}
+                {/* Error de cargo no trae prenda: se muestra el cargo actual y el que vino en la dotación */}
+                {a.tipo === 'novedad' && j.novedad === 'cargo' && <span className="fila-sub">{(j.detalle && j.detalle.cargoActual) || '—'} → {(j.detalle && j.detalle.cargoVino) || '—'}</span>}
+                {a.tipo === 'novedad' && j.novedad !== 'cargo' && <span className="fila-sub">{prendaCorta(j.prenda && j.prenda.nombre)} {j.talla ? `talla ${j.talla}` : ''}</span>}
                 <span className="fila-pista">{item.nombre} — llegó {fechaCorta(item.fecha)}</span>
                 {a.errores.length > 0 && <div className="mensajes">{a.errores.map((m, i) => <div key={i} className="mensaje error">{m}</div>)}</div>}
               </div>
@@ -2381,10 +2429,14 @@ function App() {
   async function procesar(lista) {
     setProcesando(true);
     const ids = [...solicitudes.map((s) => s.id), ...novedades.map((n) => n.id)];
-    let hechos = 0;
+    const claves = clavesGuardadas(solicitudes, novedades);   // para no crear repetidas
+    let hechos = 0; let repetidas = 0;
     try {
-      for (const item of lista) { await procesarRecibido(raiz, item, usuario, ids, catalogo); hechos++; }
-      avisar(`${plural(hechos, 'archivo procesado', 'archivos procesados')}. Cada uno quedó en su proceso.`);
+      for (const item of lista) {
+        if ((await procesarRecibido(raiz, item, usuario, ids, catalogo, claves)) === 'repetida') repetidas++;
+        hechos++;
+      }
+      avisar(`${plural(hechos - repetidas, 'archivo procesado', 'archivos procesados')}. Cada uno quedó en su proceso.${repetidas ? ` ${plural(repetidas, 'repetido', 'repetidos')}: se movió a Procesados sin crear otra.` : ''}`);
     } catch (e) {
       console.error(e);
       avisar(`Se procesaron ${hechos}; falló uno: ${e.message}`, 'error');
@@ -2459,7 +2511,7 @@ function App() {
                     esEjemplo={!!modoEjemplo} onCambiarUsuario={() => setEditarNombre(true)} onSalir={salir} />
       <main className="trabajo">
         {vista === 'bandeja' && (
-          <Bandeja raiz={raiz} avisar={avisar} items={bandeja} cargando={cargando} procesando={procesando} onRecargar={() => recargar()}
+          <Bandeja raiz={raiz} avisar={avisar} items={bandeja} solicitudes={solicitudes} novedades={novedades} cargando={cargando} procesando={procesando} onRecargar={() => recargar()}
                    onProcesar={(i) => procesar([i])} onProcesarTodos={() => procesar(bandeja.filter((x) => x.analisis && x.analisis.tipo !== 'invalido'))} />
         )}
         {vista === 'hoy' && <Hoy onVerFormato={setFormato} usuario={usuario} solicitudes={solicitudes} novedades={novedades} bandeja={bandeja} estadosCorreo={estadosCorreo} catalogo={catalogo} irA={setVista} onAbrir={(s) => { yaVistas.current = new Set(); setAbierta(s); }} />}

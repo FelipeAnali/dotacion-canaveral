@@ -26,7 +26,8 @@
 - [x] Formulario con los 4 trámites, fotos, firma en pantalla y FOR-025 lleno solo.
 - [x] Panel recibe los .zip; Catálogo → "Para el formulario".
 - [x] Enlace "Solicitar archivos" de OneDrive (Dotacionapp/Recibidos) puesto en config_formulario.js (10 dic).
-- [ ] Publicarlo en GitHub Pages y probarlo con 1–2 sedes en paralelo con Forms.
+- [x] Publicado en GitHub Pages: https://felipeanali.github.io/dotacion-canaveral/ (10 dic).
+- [ ] Probarlo con 1–2 sedes en paralelo con Forms.
 
 ## Parte 2 — datos reales
 - [ ] Cargar el maestro (NomProConContratosGrid) a `Personas/` sin borrar tallas ni historial.
@@ -36,15 +37,15 @@
 - [ ] Listado de quién tiene usuario de cliente (de dónde sale: pendiente confirmar).
 
 ## Parte 3 — la app de solicitud (un solo link)
-- [ ] Una app que pregunta quién eres: colaborador (tallas), encargada (compra, SST/SGA, cambio de talla) o sede (novedades).
+- [x] Link único con los trámites: compra, cambio de talla/deterioro, SST/SGA, actualizar mis tallas y novedades.
 - [ ] Trae nombre, cargo y sede del maestro con la cédula; tallas y prendas solo de las que existen.
 - [ ] Novedades con buscador de prenda por nombre (hoy 22 de 417 códigos no existen) y amarradas al pedido.
-- [ ] Sube el `.json` (y fotos en ZIP) con el link "Solicitar archivos" a `Recibidos`.
+- [x] Sube el `.zip` (json + fotos) con el link "Solicitar archivos" de OneDrive a `Recibidos`.
 
 ## Parte 4 — lo pesado
-- [ ] Entrega masiva (lo que hoy hace EXCEL_DE_DOTACION + macro): listado del día y formatos dobles.
-- [ ] Pedido calculado aquí con las tallas guardadas (necesidad vs existencias), sin el Excel grande.
-- [ ] Plano SDO para el ERP.
+- [x] Entrega masiva (lo que hoy hace EXCEL_DE_DOTACION + macro): listado del día y formatos dobles.
+- [x] Pedido calculado aquí con las tallas guardadas (necesidad vs existencias), sin el Excel grande (ronda de dotación).
+- [x] Plano SDO para el ERP.
 - [ ] Ajustes del equipo (`ajustes.json`) y varias personas a la vez (`en_uso.json`), como en el panel de GH.
 
 ## Dudas abiertas
@@ -128,3 +129,12 @@
       y dice "Color del rótulo"; en error de cargo no se pide la prenda y la foto es "Foto del formato" (acepta PDF).
 - [ ] Revisar `POSICIONES_FOR025` con un escaneo del formato nuevo (para autorizaciones que llegan en papel).
 
+
+## Revisión (23 dic) — hecho
+- [x] SST/SGA: chaqueta antifluido 0029065 solo en blanco (tallas S a 4XL); el link pone el color si la prenda tiene uno solo.
+- [x] `construir.js` ya no pisa `formulario/catalogo_formulario.js` si fue exportado desde el panel (primera línea
+      "Exportado desde el panel"); en ese caso avisa y lo deja. Si se quiere volver al de ejemplo, se borra el archivo y se construye.
+- [x] Repetidos: si el mismo .zip llega dos veces, la Bandeja lo marca "Repetida" y al procesar solo lo mueve a Procesados
+      (misma cédula + trámite + fecha "enviado"; en novedades: tipo + cédula o sede + "enviado").
+- [x] Bandeja: las de tallas van con ícono normal; la novedad de cargo muestra "cargo actual → cargo que vino".
+- [x] Se borraron de la raíz los archivos de prueba (tallas_paso.png, tallas_prueba.zip, compra_aprendiz.png).
