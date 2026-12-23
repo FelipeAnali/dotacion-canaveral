@@ -251,7 +251,11 @@ function PasoPrendas({ tramite, persona, items, setItems, extra, setExtra }) {
       // Las de talla única quedan con "U" de una vez (no hay talla que escoger)
       const tallas = tallasUniforme || tallasDe(p.cod, color);
       const unica = p.tipoTalla === 'UNICA' || (tallas.length === 1 && tallas[0] === 'U');
-      setItems([...items, { cod: p.cod, prenda: p.nombreErp, nombre: p.nombre, color: color || '', talla: unica ? 'U' : '', cant: 1, tallaActual: '' }]);
+      // Si la prenda llega sin color (las que se buscan, como en SST/SGA) y en el catálogo
+      // tiene un solo color, se le pone ese: el plano del ERP necesita el color.
+      const colores = [...new Set((idx.tallasPorCod.get(p.cod) || []).map((t) => t.color))];
+      const colorFinal = color || (colores.length === 1 ? colores[0] : '');
+      setItems([...items, { cod: p.cod, prenda: p.nombreErp, nombre: p.nombre, color: colorFinal, talla: unica ? 'U' : '', cant: 1, tallaActual: '' }]);
     }
   }
   const cambiar = (cod, k, v) => setItems(items.map((x) => (x.cod === cod ? { ...x, [k]: v } : x)));
